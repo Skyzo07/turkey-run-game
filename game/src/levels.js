@@ -1,0 +1,71 @@
+// Gobble Dash — stages: farmyard -> barn -> kitchen.
+// One job: lay out each stage (corn arcs, haystacks, crates, pumpkins, the gate)
+// deterministically from a seed, so ?shot=&seed= always shows the same run.
+import { GROUND_Y, STAGES, makeRng } from './config.js';
+
+export function buildStage(index, seed) {
+  const cfg = STAGES[index];
+  const rng = makeRng(seed * 31 + index * 101 + 7);
+  const level = {
+    index,
+    cfg,
+    length: cfg.length,
+    gateX: cfg.length - 120,
+    corns: [],
+    haystacks: [],
+    obstacles: [],
+    pumpkins: [],
+    fences: [],
+    decor: [],
+  };
+
+  // Corn in little arcs: some on the ground, some in jump arcs over crates.
+  let x = 420;
+  while (x < cfg.length - 500) {
+    const arc = rng() < 0.45;
+    const n = 3 + ((rng() * 3) | 0);
+    for (let i = 0; i < n; i++) {
+      const cx = x + i * 52;
+      const cy = arc
+        ? GROUND_Y - 66 - Math.sin((i / (n - 1)) * Math.PI) * 74
+        : GROUND_Y - 66;
+      level.corns.push({ x: cx, y: cy, taken: false, bob: rng() * Math.PI * 2 });
+    }
+    x += 380 + rng() * 420;
+  }
+
+  // Haystacks to hide in — spread through the stage, never near the gate.
+  for (let i = 0; i < cfg.haystacks; i++) {
+    const hx = 900 + i * ((cfg.length - 1600) / Math.max(1, cfg.haystacks)) + rng() * 200;
+    level.haystacks.push({ x: hx, w: 96, h: 74 });
+  }
+
+  // Crates to jump: low wooden boxes, never blocking a haystack or the gate.
+  for (let i = 0; i < cfg.crates; i++) {
+    const cx = 700 + i * ((cfg.length - 1400) / cfg.crates) + rng() * 160;
+    const blocked = level.haystacks.some((h) => Math.abs(cx - h.x) < 160);
+    if (!blocked && cx < cfg.length - 400) {
+      level.obstacles.push({ x: cx, y: GROUND_Y - 52, w: 56, h: 52 });
+    }
+  }
+
+  // Pumpkins and fence posts for the autumn look.
+  for (let i = 0; i < 26; i++) {
+    const px = 200 + rng() * (cfg.length - 400);
+    level.pumpkins.push({ x: px, s: 14 + rng() * 14 });
+  }
+  for (let fx = 120; fx < cfg.length - 200; fx += 240) {
+    level.fences.push({ x: fx });
+  }
+
+  // Background decor: trees, barn silhouettes, kitchen windows.
+  for (let i = 0; i < 14; i++) {
+    level.decor.push({
+      x: 100 + rng() * (cfg.length - 200),
+      kind: index === 2 ? 'window' : rng() < 0.5 ? 'tree' : 'barn',
+      s: 0.8 + rng() * 0.7,
+    });
+  }
+
+  return level;
+}

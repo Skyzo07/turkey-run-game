@@ -1,0 +1,129 @@
+// Gobble Dash — all sound is WebAudio oscillators. No audio files, no network.
+// One job: gobbles, alarms, jingles and a little plucky tune.
+export class SoundBank {
+  constructor() {
+    this.ctx = null;
+    this.master = null;
+    this.muted = false;
+    this.musicTimer = null;
+    this.musicStep = 0;
+  }
+
+  // Browsers only let audio start after a user gesture; call from any click/key.
+  ensure() {
+    if (this.ctx) {
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+      return true;
+    }
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.5;
+      this.master.connect(this.ctx.destination);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  toggleMute() {
+    this.muted = !this.muted;
+    if (this.master) this.master.gain.value = this.muted ? 0 : 0.5;
+    return this.muted;
+  }
+
+  // A short tone with a pitch slide and a quick fade.
+  tone(freq, dur, type, vol, slideTo) {
+    if (!this.ctx || this.muted) return;
+    const t0 = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freq, t0);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t0 + dur);
+    gain.gain.setValueAtTime(vol || 0.2, t0);
+    gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    osc.connect(gain);
+    gain.connect(this.master);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.02);
+  }
+
+  // The turkey's signature: three quick descending clucks.
+  gobble() {
+    if (!this.ctx || this.muted) return;
+    [520, 430, 340].forEach((f, i) => {
+      setTimeout(() => this.tone(f, 0.09, 'square', 0.12, f * 0.7), i * 70);
+    });
+  }
+
+  // Corn pickup blip — pitch climbs with the combo.
+  pickup(combo) {
+    const base = 620 + Math.min(combo, 12) * 35;
+    this.tone(base, 0.09, 'triangle', 0.18, base * 1.4);
+    this.tone(base * 2, 0.07, 'sine', 0.08, base * 2.2);
+  }
+
+  // Farmer spots you: two-note alarm.
+  alarm() {
+    this.tone(880, 0.14, 'sawtooth', 0.16, 880);
+    setTimeout(() => this.tone(1108, 0.18, 'sawtooth', 0.16, 1108), 140);
+  }
+
+  // A hit: low thud plus a squawk.
+  thud() {
+    this.tone(140, 0.22, 'sine', 0.3, 55);
+    this.tone(300, 0.12, 'square', 0.1, 140);
+  }
+
+  // Stage clear: rising major arpeggio.
+  jingle() {
+    [523, 659, 784, 1047].forEach((f, i) => {
+      setTimeout(() => this.tone(f, 0.16, 'triangle', 0.18), i * 110);
+    });
+  }
+
+  // Escaped: a little fanfare.
+  fanfare() {
+    [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => {
+      setTimeout(() => this.tone(f, 0.2, 'triangle', 0.2), i * 130);
+    });
+  }
+
+  // Caught: a sad descending sting.
+  sting() {
+    [392, 330, 262, 196].forEach((f, i) => {
+      setTimeout(() => this.tone(f, 0.28, 'sawtooth', 0.12), i * 160);
+    });
+  }
+
+  jump() {
+    this.tone(280, 0.1, 'sine', 0.1, 520);
+  }
+
+  hide() {
+    this.tone(500, 0.12, 'sine', 0.08, 240);
+  }
+
+  // A gentle plucky loop in C major pentatonic while you run.
+  startMusic() {
+    if (!this.ctx || this.musicTimer) return;
+    const notes = [262, 294, 330, 392, 440, 392, 330, 294];
+    this.musicStep = 0;
+    this.musicTimer = setInterval(() => {
+      if (this.muted) return;
+      const n = notes[this.musicStep % notes.length];
+      this.tone(n, 0.22, 'triangle', 0.05);
+      if (this.musicStep % 4 === 0) this.tone(n / 2, 0.3, 'sine', 0.05);
+      this.musicStep += 1;
+    }, 300);
+  }
+
+  stopMusic() {
+    if (this.musicTimer) {
+      clearInterval(this.musicTimer);
+      this.musicTimer = null;
+    }
+  }
+}
