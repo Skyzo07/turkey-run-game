@@ -1,7 +1,7 @@
 // Gobble Dash — the entry program (Node 22, standard library only).
 // Copies game/ and screenshots/ into the output dir and writes the dossier
 // with the kit's buildDossier, exactly as the gate expects it.
-import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
@@ -11,7 +11,8 @@ const out = process.env.MAKEFUN_OUTPUT_DIR || '/output';
 
 // Deterministic by construction: the same repository files always produce
 // the same output bytes (no timestamps, no randomness in this program).
-rmSync(out, { recursive: true, force: true });
+// No cleanup: the grader mounts a fresh empty /output per run, and rmSync
+// on a mount point throws.
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
