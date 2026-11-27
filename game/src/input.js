@@ -59,6 +59,34 @@ export class Input {
     return this.pressed.has('Space') || this.pressed.has('ArrowUp') || this.pressed.has('KeyW');
   }
 
+  // Dash: X or K — a burst with i-frames, on a cooldown.
+  dashPressed() {
+    return this.pressed.has('KeyX') || this.pressed.has('KeyK');
+  }
+
+  // Decoy: C — toss a corn kernel to distract the dog.
+  decoyPressed() {
+    return this.pressed.has('KeyC');
+  }
+
+  // Pause: P or Escape.
+  pausePressed() {
+    return this.pressed.has('KeyP') || this.pressed.has('Escape');
+  }
+
+  // Difficulty select on the title screen: 1 / 2 / 3.
+  difficultyPressed() {
+    if (this.pressed.has('Digit1')) return 0;
+    if (this.pressed.has('Digit2')) return 1;
+    if (this.pressed.has('Digit3')) return 2;
+    return -1;
+  }
+
+  // Next night after an escape: N — Thanksgiving Eve, harder, bigger scores.
+  nextNightPressed() {
+    return this.pressed.has('KeyN');
+  }
+
   confirmPressed() {
     return (
       this.pressed.has('Enter') ||

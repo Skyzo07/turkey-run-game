@@ -70,6 +70,22 @@ export class Particles {
     }
   }
 
+  // The farmer's straw hat, knocked clean off by a near miss.
+  spawnHat(x, y) {
+    this.list.push({
+      kind: 'hat',
+      x,
+      y,
+      vx: (Math.random() - 0.5) * 2 + 2,
+      vy: -4 - Math.random() * 2,
+      life: 70,
+      size: 20,
+      color: '#f2b134',
+      rot: 0,
+      vr: 0.25,
+    });
+  }
+
   spawnLeaves(x, y, n) {
     const colors = ['#d95d39', '#f2b134', '#e36414', '#c1272d'];
     for (let i = 0; i < n; i++) {
@@ -94,6 +110,7 @@ export class Particles {
       p.y += p.vy;
       p.rot += p.vr;
       if (p.kind === 'feather') p.vy += 0.05;
+      if (p.kind === 'hat') p.vy += 0.25;
       if (p.kind === 'dust') p.vy -= 0.01;
       p.life -= 1;
     }
@@ -108,7 +125,16 @@ export class Particles {
       ctx.translate(p.x - camX, p.y);
       ctx.rotate(p.rot);
       ctx.fillStyle = p.color;
-      if (p.kind === 'feather' || p.kind === 'leaf') {
+      if (p.kind === 'hat') {
+        // A little straw hat, tumbling end over end.
+        ctx.beginPath();
+        ctx.ellipse(0, 0, p.size, p.size * 0.28, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#d9a441';
+        ctx.beginPath();
+        ctx.ellipse(0, -p.size * 0.2, p.size * 0.5, p.size * 0.3, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (p.kind === 'feather' || p.kind === 'leaf') {
         ctx.beginPath();
         ctx.ellipse(0, 0, p.size, p.size * 0.55, 0, 0, Math.PI * 2);
         ctx.fill();

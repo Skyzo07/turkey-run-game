@@ -12,6 +12,8 @@ export function buildStage(index, seed) {
     length: cfg.length,
     gateX: cfg.length - 120,
     corns: [],
+    golden: [],
+    shields: [],
     haystacks: [],
     obstacles: [],
     pumpkins: [],
@@ -32,6 +34,31 @@ export function buildStage(index, seed) {
       level.corns.push({ x: cx, y: cy, taken: false, bob: rng() * Math.PI * 2 });
     }
     x += 380 + rng() * 420;
+  }
+
+  // Golden corn: two per stage, out in the open where grabbing them is a
+  // choice — big score, loud gobble. One rides a jump arc, one sits low.
+  const goldSpots = [
+    { x: cfg.length * 0.45, arc: true },
+    { x: cfg.length * 0.78, arc: false },
+  ];
+  for (const g of goldSpots) {
+    level.golden.push({
+      x: g.x + rng() * 80,
+      y: g.arc ? GROUND_Y - 140 : GROUND_Y - 66,
+      taken: false,
+      bob: rng() * Math.PI * 2,
+    });
+  }
+
+  // Feather shield: one per stage from the barn on, mid-stage, worth the detour.
+  if (index >= 1) {
+    level.shields.push({
+      x: cfg.length * 0.6 + rng() * 120,
+      y: GROUND_Y - 66,
+      taken: false,
+      bob: rng() * Math.PI * 2,
+    });
   }
 
   // Haystacks to hide in — spread through the stage, never near the gate.
@@ -58,11 +85,21 @@ export function buildStage(index, seed) {
     level.fences.push({ x: fx });
   }
 
-  // Background decor: trees, barn silhouettes, kitchen windows.
+  // Background decor: trees, barn silhouettes, kitchen windows, dining
+  // paintings — one kind per stage family, never near the gate.
   for (let i = 0; i < 14; i++) {
     level.decor.push({
       x: 100 + rng() * (cfg.length - 200),
-      kind: index === 2 ? 'window' : rng() < 0.5 ? 'tree' : 'barn',
+      kind:
+        index === 3
+          ? rng() < 0.5
+            ? 'window'
+            : 'painting'
+          : index === 2
+            ? 'window'
+            : rng() < 0.5
+              ? 'tree'
+              : 'barn',
       s: 0.8 + rng() * 0.7,
     });
   }

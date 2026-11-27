@@ -106,18 +106,52 @@ export class SoundBank {
     this.tone(500, 0.12, 'sine', 0.08, 240);
   }
 
-  // A gentle plucky loop in C major pentatonic while you run.
-  startMusic() {
-    if (!this.ctx || this.musicTimer) return;
-    const notes = [262, 294, 330, 392, 440, 392, 330, 294];
+  // The farm dog: two sharp barks.
+  bark() {
+    this.tone(320, 0.08, 'square', 0.14, 180);
+    setTimeout(() => this.tone(300, 0.09, 'square', 0.14, 160), 110);
+  }
+
+  // Dash whoosh: air rushing past.
+  dash() {
+    this.tone(900, 0.18, 'sine', 0.16, 180);
+    this.tone(1400, 0.1, 'triangle', 0.06, 500);
+  }
+
+  // Feather shield shattering: a bright metallic clink.
+  shieldBreak() {
+    this.tone(1250, 0.12, 'triangle', 0.2, 900);
+    setTimeout(() => this.tone(830, 0.16, 'triangle', 0.16, 500), 90);
+  }
+
+  // Golden corn: a greedy little chime — loud on purpose.
+  golden() {
+    [880, 1174, 1568].forEach((f, i) => {
+      setTimeout(() => this.tone(f, 0.14, 'triangle', 0.18), i * 80);
+    });
+    this.gobble();
+  }
+
+  // A gentle plucky loop — a different motif per stage, so the farmyard,
+  // the barn, the kitchen and the dining room each sound like themselves.
+  startMusic(stageIndex) {
+    this.stopMusic();
+    if (!this.ctx) return;
+    const motifs = [
+      { notes: [262, 294, 330, 392, 440, 392, 330, 294], tempo: 300 },
+      { notes: [220, 262, 294, 330, 392, 330, 294, 262], tempo: 260 },
+      { notes: [262, 311, 330, 392, 466, 392, 330, 311], tempo: 220 },
+      { notes: [330, 392, 440, 523, 440, 392, 330, 294], tempo: 240 },
+    ];
+    const motif = motifs[stageIndex] || motifs[0];
     this.musicStep = 0;
     this.musicTimer = setInterval(() => {
       if (this.muted) return;
-      const n = notes[this.musicStep % notes.length];
+      const n = motif.notes[this.musicStep % motif.notes.length];
       this.tone(n, 0.22, 'triangle', 0.05);
       if (this.musicStep % 4 === 0) this.tone(n / 2, 0.3, 'sine', 0.05);
       this.musicStep += 1;
-    }, 300);
+    }, motif.tempo);
   }
 
   stopMusic() {

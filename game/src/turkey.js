@@ -1,6 +1,7 @@
 // Gobble Dash — the turkey: movement, jumping, sprint stamina, hiding, animation.
 // One job: how the player moves and what state the player is in.
 import {
+  DASH_SPEED,
   GRAVITY,
   GROUND_Y,
   JUMP_COST,
@@ -22,6 +23,9 @@ export class Turkey {
     this.animT = 0;
     this.moving = false;
     this.sprinting = false;
+    this.shield = false;
+    this.dashFrames = 0;
+    this.dashDir = 1;
   }
 
   reset(x, y) {
@@ -37,6 +41,9 @@ export class Turkey {
     this.hideTimer = 0;
     this.invuln = 0;
     this.animT = 0;
+    this.shield = false;
+    this.dashFrames = 0;
+    this.dashDir = 1;
   }
 
   get feetY() {
@@ -52,7 +59,13 @@ export class Turkey {
     const wantSprint = input.sprint() && this.stamina > 12;
     const speed = wantSprint ? SPRINT_SPEED : WALK_SPEED;
 
-    if (input.left()) {
+    if (this.dashFrames > 0) {
+      // Dashing: the burst owns the velocity — no steering, no sprint drain.
+      this.dashFrames -= 1;
+      this.vx = this.dashDir * DASH_SPEED;
+      this.facing = this.dashDir;
+      this.moving = true;
+    } else if (input.left()) {
       this.vx = -speed;
       this.facing = -1;
       this.moving = true;
@@ -65,7 +78,7 @@ export class Turkey {
       if (Math.abs(this.vx) < 0.1) this.vx = 0;
     }
 
-    if (wantSprint && this.moving && this.onGround) {
+    if (wantSprint && this.moving && this.onGround && this.dashFrames <= 0) {
       this.sprinting = true;
       this.stamina = Math.max(0, this.stamina - SPRINT_DRAIN);
     } else if (!wantSprint) {

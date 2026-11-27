@@ -69,11 +69,16 @@ export function drawTurkey(ctx, t, time) {
   ctx.ellipse(2, 8, 18, 13, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Wing.
+  // Wing — flaps hard while airborne, tucked while running.
+  const wingFlap = t.onGround ? 0 : Math.sin(time * 0.9) * 0.9;
   ctx.fillStyle = '#6b4423';
+  ctx.save();
+  ctx.translate(-2, 4);
+  ctx.rotate(wingFlap);
   ctx.beginPath();
-  ctx.ellipse(-2, 4, 13, 8, -0.3, 0, Math.PI * 2);
+  ctx.ellipse(0, 0, 13, 8, -0.3, 0, Math.PI * 2);
   ctx.fill();
+  ctx.restore();
 
   // Legs (running).
   const step = t.onGround ? Math.sin(t.animT * 0.55) * 7 : 4;
@@ -103,10 +108,11 @@ export function drawTurkey(ctx, t, time) {
   ctx.lineTo(28, -22);
   ctx.closePath();
   ctx.fill();
-  // Wattle.
+  // Wattle — it wobbles as the turkey runs (animated, not painted on).
+  const wobble = 1 + Math.sin(time * 0.5 + t.animT * 0.4) * 0.25;
   ctx.fillStyle = '#c1272d';
   ctx.beginPath();
-  ctx.ellipse(28, -19, 3, 6, 0.2, 0, Math.PI * 2);
+  ctx.ellipse(28, -19, 3, 6 * wobble, 0.2, 0, Math.PI * 2);
   ctx.fill();
   // Eye — wide and worried when the farmer is close.
   ctx.fillStyle = '#fff';
@@ -117,6 +123,19 @@ export function drawTurkey(ctx, t, time) {
   ctx.beginPath();
   ctx.arc(23, -31, 2, 0, Math.PI * 2);
   ctx.fill();
+  // Feather shield: a shimmering ring while it lasts.
+  if (t.shield) {
+    ctx.strokeStyle = `rgba(127,219,255,${0.55 + Math.sin(time / 8) * 0.25})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, -2, 40, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, -2, 34, 0, Math.PI * 2);
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
@@ -170,18 +189,21 @@ export function drawFarmer(ctx, f, time) {
     ctx.stroke();
   }
 
-  // Head + straw hat.
+  // Head + straw hat — the hat is GONE for a while after a near miss
+  // knocked it clean off (see particles.spawnHat).
   ctx.fillStyle = '#e8b88a';
   ctx.beginPath();
   ctx.arc(0, -36, 11, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = '#f2b134';
-  ctx.beginPath();
-  ctx.ellipse(0, -44, 20, 5, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.ellipse(0, -48, 11, 6, 0, 0, Math.PI * 2);
-  ctx.fill();
+  if (!f.hatOff || f.hatOff <= 0) {
+    ctx.fillStyle = '#f2b134';
+    ctx.beginPath();
+    ctx.ellipse(0, -44, 20, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(0, -48, 11, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
   // Angry eyes.
   ctx.strokeStyle = '#1a0f08';
   ctx.lineWidth = 2;
@@ -199,6 +221,197 @@ export function drawFarmer(ctx, f, time) {
   } else if (f.state === 'search') {
     outlineText(ctx, '?', f.x, f.y - 78, 36, '#fff3d6');
   }
+}
+
+// --- the farm dog: brown, floppy ears, wagging tail, all teeth when chasing ---
+export function drawDog(ctx, d, time) {
+  const running = d.state === 'chase';
+  const bob = running ? Math.abs(Math.sin(d.animT * 0.5)) * 3 : 0;
+  ctx.save();
+  ctx.translate(d.x, d.y - bob);
+  ctx.scale(d.dir, 1);
+  // Tail (wagging faster when chasing).
+  const wag = Math.sin(time * (running ? 1.2 : 0.4)) * 0.5;
+  ctx.strokeStyle = '#6b4423';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(-24, -14);
+  ctx.quadraticCurveTo(-32, -26 + wag * 8, -28, -30 + wag * 10);
+  ctx.stroke();
+  // Back legs + front legs.
+  const step = running ? Math.sin(d.animT * 0.5) * 9 : Math.sin(d.animT * 0.15) * 2;
+  ctx.strokeStyle = '#5d3a1a';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(-14, 2);
+  ctx.lineTo(-14 + step, 12);
+  ctx.moveTo(-6, 2);
+  ctx.lineTo(-6 - step, 12);
+  ctx.moveTo(12, 2);
+  ctx.lineTo(12 - step, 12);
+  ctx.moveTo(18, 2);
+  ctx.lineTo(18 + step, 12);
+  ctx.stroke();
+  // Body.
+  ctx.fillStyle = '#8a5a2b';
+  ctx.beginPath();
+  ctx.ellipse(0, -8, 24, 13, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#a06a35';
+  ctx.beginPath();
+  ctx.ellipse(-4, -4, 16, 8, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Head, snout, floppy ears.
+  ctx.fillStyle = '#8a5a2b';
+  ctx.beginPath();
+  ctx.arc(22, -20, 10, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#a06a35';
+  ctx.beginPath();
+  ctx.ellipse(30, -16, 8, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#3b1f0e';
+  ctx.beginPath();
+  ctx.arc(37, -17, 3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#5d3a1a';
+  ctx.beginPath();
+  ctx.ellipse(16, -26, 4, 8, 0.4, 0, Math.PI * 2);
+  ctx.fill();
+  // Eye — and teeth when chasing.
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.arc(24, -23, 3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#1a0f08';
+  ctx.beginPath();
+  ctx.arc(25, -23, 1.5, 0, Math.PI * 2);
+  ctx.fill();
+  if (running) {
+    ctx.fillStyle = '#fff3d6';
+    ctx.fillRect(28, -12, 8, 4);
+  }
+  ctx.restore();
+  if (d.barkT > 0 && d.state === 'chase') {
+    outlineText(ctx, 'WOOF!', d.x, d.y - 52, 22, '#ffd97d');
+  } else if (d.state === 'eat') {
+    outlineText(ctx, 'nom nom', d.x, d.y - 48, 16, '#fff3d6');
+  }
+}
+
+// Golden corn: big score, loud gobble — greed has a price.
+export function drawGoldenCorn(ctx, c, time) {
+  const bobY = Math.sin(time / 18 + c.bob) * 3;
+  const pulse = 0.5 + Math.sin(time / 10) * 0.3;
+  ctx.save();
+  ctx.translate(c.x, c.y + bobY);
+  ctx.fillStyle = `rgba(255,217,125,${pulse * 0.5})`;
+  ctx.beginPath();
+  ctx.arc(0, 0, 26, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#2e7d32';
+  ctx.beginPath();
+  ctx.ellipse(-7, 5, 4, 11, -0.5, 0, Math.PI * 2);
+  ctx.ellipse(7, 5, 4, 11, 0.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#ffd700';
+  ctx.beginPath();
+  ctx.ellipse(0, -2, 9, 14, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#fff3d6';
+  ctx.beginPath();
+  ctx.ellipse(0, -2, 3, 10, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  outlineText(ctx, '+50', c.x, c.y - 34 + bobY, 15, '#ffd700');
+}
+
+// Feather shield pickup: absorbs one hit.
+export function drawShieldPickup(ctx, s, time) {
+  const bobY = Math.sin(time / 18 + s.bob) * 3;
+  ctx.save();
+  ctx.translate(s.x, s.y + bobY);
+  ctx.strokeStyle = `rgba(127,219,255,${0.6 + Math.sin(time / 10) * 0.3})`;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(0, 0, 20, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = '#fff3d6';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 5, 12, 0.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#7bc96f';
+  ctx.beginPath();
+  ctx.ellipse(-2, -8, 2, 4, 0.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  outlineText(ctx, 'SHIELD', s.x, s.y - 30 + bobY, 13, '#7fd8ff');
+}
+
+// A thrown decoy kernel, sitting on the ground waiting for the dog.
+export function drawDecoyCorn(ctx, d) {
+  ctx.save();
+  ctx.translate(d.x, d.y);
+  ctx.fillStyle = '#f2b134';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 6, 8, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#d99a1f';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 2, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+// A falling dinner plate: white china, gold rim, spinning as it drops.
+export function drawFallingPlate(ctx, p) {
+  if (p.warn > 0) {
+    if (Math.floor(p.warn / 4) % 2 === 0) {
+      outlineText(ctx, '!', p.x, 70, 34, '#ff5a3c');
+    }
+    return;
+  }
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.rotate(p.rot);
+  ctx.fillStyle = '#fff3d6';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 22, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#f2b134';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 22, 7, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = '#e8dcc0';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 12, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+// A hunter's vision cone on the floor: amber while patrolling, red when
+// chasing. What the cone covers, the hunter can see.
+export function drawVisionCone(ctx, x, y, dir, len, chasing) {
+  const halfAngle = 0.38;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = chasing ? 'rgba(255,90,60,0.16)' : 'rgba(255,217,125,0.10)';
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  const base = dir > 0 ? 0 : Math.PI;
+  ctx.arc(0, 0, len, base - halfAngle, base + halfAngle);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = chasing ? 'rgba(255,90,60,0.35)' : 'rgba(255,217,125,0.25)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(Math.cos(base - halfAngle) * len, Math.sin(base - halfAngle) * len);
+  ctx.moveTo(0, 0);
+  ctx.lineTo(Math.cos(base + halfAngle) * len, Math.sin(base + halfAngle) * len);
+  ctx.stroke();
+  ctx.restore();
 }
 
 export function drawCorn(ctx, c, time) {
@@ -343,6 +556,7 @@ export function drawFallingKnife(ctx, k) {
 
 export function drawSwingKnife(ctx, s) {
   if (!s || s.bladeX === undefined) return;
+  const k = s.big ? 1.4 : 1;
   ctx.save();
   ctx.strokeStyle = '#3b1f0e';
   ctx.lineWidth = 3;
@@ -350,24 +564,73 @@ export function drawSwingKnife(ctx, s) {
   ctx.moveTo(s.pivotX, s.pivotY);
   ctx.lineTo(s.bladeX, s.bladeY);
   ctx.stroke();
+  if (s.big) {
+    // The chandelier itself, hanging above the blade.
+    ctx.fillStyle = '#f2b134';
+    ctx.beginPath();
+    ctx.arc(s.pivotX, s.pivotY + 26, 26, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffd97d';
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath();
+      ctx.arc(s.pivotX + i * 18, s.pivotY + 18, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
   ctx.translate(s.bladeX, s.bladeY);
   ctx.rotate(s.angle);
   ctx.fillStyle = '#cfd6dd';
   ctx.beginPath();
-  ctx.moveTo(-8, -26);
-  ctx.lineTo(8, -26);
-  ctx.lineTo(0, 26);
+  ctx.moveTo(-8 * k, -26 * k);
+  ctx.lineTo(8 * k, -26 * k);
+  ctx.lineTo(0, 26 * k);
   ctx.closePath();
   ctx.fill();
   ctx.fillStyle = '#6b4423';
-  ctx.fillRect(-6, -42, 12, 18);
+  ctx.fillRect(-6 * k, -42 * k, 12 * k, 18 * k);
   ctx.restore();
 }
 
 export function drawGate(ctx, level) {
   const gx = level.gateX;
-  const label = level.index === 2 ? 'BACK DOOR — FREEDOM!' : 'FOREST GATE';
+  const label =
+    level.index === 3
+      ? 'OPEN WINDOW — FREEDOM!'
+      : level.index === 2
+        ? 'DINING ROOM →'
+        : 'FOREST GATE';
   ctx.save();
+  if (level.index === 3) {
+    // The finale's exit is an open window to the night, not a gate.
+    ctx.fillStyle = '#5d3a1a';
+    ctx.fillRect(gx - 8, GROUND_Y - 190, 130, 190);
+    ctx.fillStyle = '#1a2340';
+    ctx.fillRect(gx + 4, GROUND_Y - 178, 106, 166);
+    ctx.fillStyle = '#ffd97d';
+    ctx.beginPath();
+    ctx.arc(gx + 82, GROUND_Y - 140, 18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fff3d6';
+    for (const [sx, sy] of [[30, -160], [90, -120], [50, -100], [100, -160]]) {
+      ctx.beginPath();
+      ctx.arc(gx + sx, GROUND_Y + sy, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.strokeStyle = '#5d3a1a';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(gx + 57, GROUND_Y - 178);
+    ctx.lineTo(gx + 57, GROUND_Y - 12);
+    ctx.moveTo(gx + 4, GROUND_Y - 95);
+    ctx.lineTo(gx + 110, GROUND_Y - 95);
+    ctx.stroke();
+    ctx.fillStyle = '#fff3d6';
+    roundRect(ctx, gx - 50, GROUND_Y - 240, 210, 34, 8);
+    ctx.fill();
+    text(ctx, label, gx + 55, GROUND_Y - 223, 13, '#3b1f0e', 'center', 'bold');
+    ctx.restore();
+    return;
+  }
   ctx.fillStyle = '#5d3a1a';
   ctx.fillRect(gx - 8, GROUND_Y - 170, 16, 170);
   ctx.fillRect(gx + 96, GROUND_Y - 170, 16, 170);
@@ -396,20 +659,33 @@ export function drawBackground(ctx, level, camX, time) {
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
-  // Sun (outdoors only).
-  if (level.index !== 2) {
+  // Sun (outdoors only) — parked clear of the title panel.
+  if (level.index !== 2 && level.index !== 3) {
     ctx.fillStyle = PALETTE.sun;
     ctx.beginPath();
-    ctx.arc(820, 90, 42, 0, Math.PI * 2);
+    ctx.arc(905, 64, 42, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = 'rgba(255,217,125,0.35)';
     ctx.beginPath();
-    ctx.arc(820, 90, 60, 0, Math.PI * 2);
+    ctx.arc(905, 64, 60, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Far hills (outdoors only — the kitchen is an interior).
-  if (level.index !== 2) {
+  // Parallax clouds drifting over the farmyard and barn (two depths).
+  if (level.index === 0 || level.index === 1) {
+    ctx.fillStyle = 'rgba(255,243,214,0.55)';
+    for (let i = 0; i < 5; i++) {
+      const cx = ((i * 260 + 140 - camX * 0.12 - time * 0.08) % 1100 + 1100) % 1100 - 60;
+      const cy = 70 + (i % 3) * 46;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 52, 16, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx + 30, cy + 4, 36, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Far hills (outdoors only — the kitchen and dining room are interiors).
+  if (level.index !== 2 && level.index !== 3) {
     ctx.fillStyle = PALETTE.hillFar;
     ctx.beginPath();
     ctx.moveTo(0, 420);
@@ -420,7 +696,7 @@ export function drawBackground(ctx, level, camX, time) {
     ctx.lineTo(0, VIEW_H);
     ctx.closePath();
     ctx.fill();
-  } else {
+  } else if (level.index === 2) {
     // Kitchen wall: wainscot line and a row of hanging pots.
     ctx.fillStyle = 'rgba(59,31,14,0.25)';
     ctx.fillRect(0, 320, VIEW_W, 10);
@@ -440,6 +716,42 @@ export function drawBackground(ctx, level, camX, time) {
       ctx.arc(px, 138, 13, 0, Math.PI * 2);
       ctx.fill();
     }
+  } else {
+    // Dining room: wainscot, and the long Thanksgiving table with its white
+    // cloth, candles and one EMPTY platter — the main course has escaped.
+    ctx.fillStyle = 'rgba(59,31,14,0.25)';
+    ctx.fillRect(0, 330, VIEW_W, 10);
+    ctx.fillStyle = '#5d3a1a';
+    ctx.fillRect(0, 430, VIEW_W, 14);
+    ctx.fillStyle = '#fff3d6';
+    ctx.fillRect(0, 444, VIEW_W, 26);
+    ctx.fillStyle = '#e8dcc0';
+    for (let tx = 20; tx < VIEW_W; tx += 120) {
+      ctx.fillRect(tx, 444, 4, 26);
+    }
+    // Candles and place settings along the table.
+    for (let tx = 70; tx < VIEW_W; tx += 150) {
+      ctx.fillStyle = '#f2b134';
+      ctx.fillRect(tx, 418, 5, 16);
+      ctx.fillStyle = '#ffd97d';
+      ctx.beginPath();
+      ctx.arc(tx + 2, 414, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff3d6';
+      ctx.beginPath();
+      ctx.ellipse(tx + 34, 452, 16, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // The empty platter in the middle of the table.
+    ctx.fillStyle = '#cfd6dd';
+    ctx.beginPath();
+    ctx.ellipse(VIEW_W / 2, 456, 46, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#8a8a95';
+    ctx.beginPath();
+    ctx.ellipse(VIEW_W / 2, 456, 30, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    text(ctx, 'EMPTY!', VIEW_W / 2, 428, 13, '#ffd97d');
   }
 
   // Decor silhouettes (trees / barn / kitchen windows).
@@ -469,6 +781,24 @@ export function drawBackground(ctx, level, camX, time) {
       ctx.fill();
       ctx.fillStyle = '#e8d9a0';
       ctx.fillRect(sx - 18, 380, 36, 60);
+    } else if (d.kind === 'painting') {
+      // Framed painting of a very smug-looking roast turkey (ironic).
+      ctx.fillStyle = '#f2b134';
+      ctx.fillRect(sx - 42, 190, 94, 110);
+      ctx.fillStyle = '#3b1f0e';
+      ctx.fillRect(sx - 34, 198, 78, 94);
+      ctx.fillStyle = '#8a5a2b';
+      ctx.beginPath();
+      ctx.ellipse(sx + 5, 252, 26, 18, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#d9a05b';
+      ctx.beginPath();
+      ctx.arc(sx + 24, 232, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#c1272d';
+      ctx.beginPath();
+      ctx.ellipse(sx + 30, 240, 2, 5, 0.2, 0, Math.PI * 2);
+      ctx.fill();
     } else {
       // Kitchen window with warm light.
       ctx.fillStyle = '#5d3a1a';
@@ -490,12 +820,22 @@ export function drawBackground(ctx, level, camX, time) {
   ctx.fillStyle = cfg.floor;
   ctx.fillRect(0, GROUND_Y, VIEW_W, VIEW_H - GROUND_Y);
   if (level.index === 2) {
+    // Big checkerboard tiles: they read at a glance when the screenshot is
+    // shrunk, and they compress far better than a fine checker.
     ctx.fillStyle = 'rgba(255,243,214,0.16)';
-    for (let ty = GROUND_Y; ty < VIEW_H; ty += 23) {
-      for (let tx = ((ty / 23) % 2 === 0 ? 0 : 23) - 23; tx < VIEW_W; tx += 46) {
-        ctx.fillRect(tx, ty, 23, 23);
+    for (let ty = GROUND_Y; ty < VIEW_H; ty += 46) {
+      for (let tx = ((ty / 46) % 2 === 0 ? 0 : 46) - 46; tx < VIEW_W; tx += 92) {
+        ctx.fillRect(tx, ty, 46, 46);
       }
     }
+  }
+  if (level.index === 3) {
+    // A red carpet runner down the dining room floor.
+    ctx.fillStyle = '#8a2e2e';
+    ctx.fillRect(0, GROUND_Y + 40, VIEW_W, 52);
+    ctx.fillStyle = '#f2b134';
+    ctx.fillRect(0, GROUND_Y + 40, VIEW_W, 4);
+    ctx.fillRect(0, GROUND_Y + 88, VIEW_W, 4);
   }
   ctx.fillStyle = PALETTE.grass;
   ctx.fillRect(0, GROUND_Y, VIEW_W, 10);
@@ -530,7 +870,11 @@ export function drawHud(ctx, g) {
   text(ctx, `SCORE ${g.score}`, 20, 22, 22, '#ffd97d', 'left');
   text(ctx, `${g.distance}m`, 250, 22, 22, '#fff3d6', 'left');
   text(ctx, g.level.cfg.name, VIEW_W / 2, 22, 20, '#f2b134');
-  text(ctx, `STAGE ${g.stageIndex + 1}/3`, VIEW_W - 20, 22, 18, '#fff3d6', 'right');
+  text(
+    ctx,
+    `STAGE ${g.stageIndex + 1}/4${g.night > 1 ? ' · NIGHT ' + g.night : ''}`,
+    VIEW_W - 20, 22, 18, '#fff3d6', 'right',
+  );
 
   // Lives as little red hearts.
   for (let i = 0; i < g.lives; i++) {
@@ -551,19 +895,44 @@ export function drawHud(ctx, g) {
 
   // Stamina bar.
   ctx.fillStyle = 'rgba(255,243,214,0.25)';
-  roundRect(ctx, 250, 38, 150, 10, 5);
+  roundRect(ctx, 200, 38, 120, 10, 5);
   ctx.fill();
   ctx.fillStyle = g.turkey.stamina > 25 ? '#7bc96f' : '#e36414';
-  roundRect(ctx, 250, 38, 150 * (g.turkey.stamina / 100), 10, 5);
+  roundRect(ctx, 200, 38, 120 * (g.turkey.stamina / 100), 10, 5);
   ctx.fill();
-  text(ctx, 'SPRINT', 408, 44, 12, '#fff3d6', 'left');
+  text(ctx, 'SPRINT', 326, 44, 12, '#fff3d6', 'left');
+
+  // Noise meter: loud turkeys get heard. Green quiet, red "he's coming".
+  const noise = g.noise ? g.noise.level : 0;
+  ctx.fillStyle = 'rgba(255,243,214,0.25)';
+  roundRect(ctx, 380, 38, 90, 10, 5);
+  ctx.fill();
+  ctx.fillStyle = noise >= 70 ? '#c1272d' : noise >= 40 ? '#f2b134' : '#7bc96f';
+  roundRect(ctx, 380, 38, 90 * Math.min(1, noise / 100), 10, 5);
+  ctx.fill();
+  text(ctx, 'NOISE', 476, 44, 12, '#fff3d6', 'left');
+
+  // Dash cooldown.
+  if (g.dash) {
+    const ready = g.dash.ready;
+    ctx.fillStyle = 'rgba(255,243,214,0.25)';
+    roundRect(ctx, 540, 38, 60, 10, 5);
+    ctx.fill();
+    ctx.fillStyle = '#7fd8ff';
+    roundRect(ctx, 540, 38, 60 * (ready ? 1 : g.dash.recharge), 10, 5);
+    ctx.fill();
+    text(ctx, 'DASH (X)', 606, 44, 12, ready ? '#7fd8ff' : '#fff3d6', 'left');
+  }
+  if (g.pickups) {
+    text(ctx, `DECOY x${g.pickups.count} (C)`, 690, 44, 12, '#ffd97d', 'left');
+  }
 
   // Combo badge.
   if (g.combo >= 2) {
     ctx.fillStyle = '#f2b134';
-    roundRect(ctx, 500, 34, 110, 18, 9);
+    roundRect(ctx, 800, 34, 110, 18, 9);
     ctx.fill();
-    text(ctx, `COMBO x${g.combo}`, 555, 44, 13, '#3b1f0e');
+    text(ctx, `COMBO x${g.combo}`, 855, 44, 13, '#3b1f0e');
   }
 
   // Context hints.
@@ -572,6 +941,11 @@ export function drawHud(ctx, g) {
     roundRect(ctx, VIEW_W / 2 - 90, 62, 180, 26, 13);
     ctx.fill();
     text(ctx, 'HIDDEN IN THE HAY!', VIEW_W / 2, 76, 15, '#1a3a1a');
+  } else if (g.dog && g.dog.active && g.dog.state === 'chase') {
+    ctx.fillStyle = '#8a5a2b';
+    roundRect(ctx, VIEW_W / 2 - 110, 62, 220, 26, 13);
+    ctx.fill();
+    text(ctx, 'DOG ON YOUR TAIL! (C = decoy)', VIEW_W / 2, 76, 15, '#fff3d6');
   } else if (g.farmer.state === 'chase' || g.farmer.state === 'alert') {
     ctx.fillStyle = '#c1272d';
     roundRect(ctx, VIEW_W / 2 - 90, 62, 180, 26, 13);
@@ -596,11 +970,11 @@ export function drawTitleScreen(ctx, g) {
   drawBackground(ctx, g.level, 0, t);
   // Big decorative turkey + farmer facing off, kept to the edges so the
   // control lines in the middle stay readable.
-  drawTurkey(ctx, { ...g.turkey, x: 170, y: GROUND_Y - 26, vx: 0, facing: 1, onGround: true, animT: t, invuln: 0 }, t);
-  drawFarmer(ctx, { ...g.farmer, x: 800, y: GROUND_Y - 42, dir: -1, state: 'patrol', animT: t, exclaimT: 0 }, t);
-  drawCorn(ctx, { x: 560, y: GROUND_Y - 66, bob: 0 }, t);
-  drawPumpkin(ctx, { x: 90, s: 26 });
-  drawPumpkin(ctx, { x: 880, s: 22 });
+  drawTurkey(ctx, { ...g.turkey, x: 110, y: GROUND_Y - 26, vx: 0, facing: 1, onGround: true, animT: t, invuln: 0 }, t);
+  drawFarmer(ctx, { ...g.farmer, x: 855, y: GROUND_Y - 42, dir: -1, state: 'patrol', animT: t, exclaimT: 0 }, t);
+  drawCorn(ctx, { x: 700, y: 340, bob: 0 }, t);
+  drawPumpkin(ctx, { x: 40, s: 26 });
+  drawPumpkin(ctx, { x: 915, s: 22 });
 
   // Title block.
   ctx.fillStyle = 'rgba(26,15,8,0.55)';
@@ -609,11 +983,34 @@ export function drawTitleScreen(ctx, g) {
   outlineText(ctx, 'GOBBLE DASH', VIEW_W / 2, 118, 72, '#ffd97d');
   text(ctx, 'THE GREAT TURKEY ESCAPE', VIEW_W / 2, 172, 26, '#f2b134');
   text(ctx, 'Thanksgiving is coming. Do NOT be dinner.', VIEW_W / 2, 208, 19, '#fff3d6');
+  if (g.best > 0) {
+    text(ctx, `★ BEST ESCAPE: ${g.best} ★`, VIEW_W / 2, 234, 17, '#ffd97d');
+  }
+
+  // Difficulty select: three buttons (click, or press 1 / 2 / 3).
+  const diffs = ['farmhand', 'farmer', 'thanksgiving'];
+  const labels = ['1 · FARMHAND', '2 · FARMER', '3 · THANKSGIVING DAY'];
+  g.difficultyButtons = [];
+  for (let i = 0; i < 3; i++) {
+    const bw = 190;
+    const bx = VIEW_W / 2 - 295 + i * 200;
+    const by = 262;
+    const selected = g.difficulty === diffs[i];
+    ctx.fillStyle = selected ? '#c1272d' : 'rgba(26,15,8,0.65)';
+    roundRect(ctx, bx, by, bw, 34, 10);
+    ctx.fill();
+    ctx.strokeStyle = selected ? '#ffd97d' : 'rgba(255,243,214,0.5)';
+    ctx.lineWidth = selected ? 3 : 1.5;
+    roundRect(ctx, bx, by, bw, 34, 10);
+    ctx.stroke();
+    text(ctx, labels[i], bx + bw / 2, by + 18, 14, selected ? '#fff3d6' : '#ffd97d');
+    g.difficultyButtons.push({ x: bx, y: by, w: bw, h: 34, key: diffs[i] });
+  }
 
   // Start button.
   const pulse = 1 + Math.sin(t / 12) * 0.04;
   ctx.save();
-  ctx.translate(VIEW_W / 2, 300);
+  ctx.translate(VIEW_W / 2, 330);
   ctx.scale(pulse, pulse);
   ctx.fillStyle = '#c1272d';
   roundRect(ctx, -150, -28, 300, 56, 14);
@@ -624,13 +1021,19 @@ export function drawTitleScreen(ctx, g) {
   ctx.stroke();
   text(ctx, '▶  START THE ESCAPE', 0, 2, 24, '#fff3d6');
   ctx.restore();
-  g.startButton = { x: VIEW_W / 2 - 150, y: 272, w: 300, h: 56 };
+  g.startButton = { x: VIEW_W / 2 - 150, y: 302, w: 300, h: 56 };
 
-  text(ctx, 'ARROWS / WASD — run     SPACE — jump     SHIFT — sprint', VIEW_W / 2, 356, 17, '#fff3d6');
-  text(ctx, 'Hold DOWN in a haystack to hide', VIEW_W / 2, 382, 17, '#fff3d6');
-  text(ctx, 'Grab corn for combos — dodge knives and the oven', VIEW_W / 2, 408, 17, '#ffd97d');
-  text(ctx, 'Reach the forest gate to escape!', VIEW_W / 2, 434, 17, '#ffd97d');
-  text(ctx, 'M — mute', VIEW_W - 16, VIEW_H - 16, 13, 'rgba(255,243,214,0.7)', 'right');
+  // How-to panel: dark strip behind the control lines so they read over the
+  // barn, the fences and the sunset — plus the new moves.
+  ctx.fillStyle = 'rgba(26,15,8,0.6)';
+  roundRect(ctx, 150, 372, 660, 118, 14);
+  ctx.fill();
+  text(ctx, 'ARROWS / WASD — run     SPACE — jump     SHIFT — sprint', VIEW_W / 2, 392, 17, '#fff3d6');
+  text(ctx, 'X — DASH (burst + brief invincibility)     C — throw corn decoy', VIEW_W / 2, 418, 17, '#7fd8ff');
+  text(ctx, 'Hold DOWN in a haystack to hide — the dog can smell you up close!', VIEW_W / 2, 444, 17, '#fff3d6');
+  text(ctx, 'Golden corn pays +50 but your gobble is LOUD — the farmer hears it', VIEW_W / 2, 470, 17, '#ffd97d');
+  text(ctx, 'P — pause     M — mute', VIEW_W / 2, 500, 15, 'rgba(255,243,214,0.8)');
+  text(ctx, 'Escape all 4 stages — farmyard, barn, kitchen, dining room — to live!', VIEW_W / 2, 528, 17, '#ffd97d');
 }
 
 // --- end screen: escaped or caught ---
@@ -657,9 +1060,13 @@ export function drawEndScreen(ctx, g) {
   ctx.fill();
   text(ctx, `FINAL SCORE  ${g.score}`, VIEW_W / 2, 258, 26, '#ffd97d');
   text(ctx, `Distance run  ${g.distanceTotal}m     Corn eaten  ${g.cornEaten}`, VIEW_W / 2, 296, 18, '#fff3d6');
-  text(ctx, `Best combo  x${g.bestCombo}     Stages cleared  ${g.stagesCleared}/3`, VIEW_W / 2, 326, 18, '#fff3d6');
+  text(ctx, `Best combo  x${g.bestCombo}     Stages cleared  ${g.stagesCleared}/4`, VIEW_W / 2, 326, 18, '#fff3d6');
   if (g.score >= g.best && g.score > 0) {
     text(ctx, '★ NEW BEST SCORE! ★', VIEW_W / 2, 352, 18, '#ffd97d');
+  }
+  if (escaped) {
+    // Thanksgiving Eve: run it back, harder, for a bigger score.
+    text(ctx, `Press N — NIGHT ${g.night + 1}: harder farmer, faster knives, score x${(1 + 0.5 * g.night).toFixed(1)}`, VIEW_W / 2, 392, 16, '#7fd8ff');
   }
 
   const pulse = 1 + Math.sin(g.time / 12) * 0.04;
@@ -689,22 +1096,74 @@ export function drawScene(ctx, g) {
   // World-space entities.
   ctx.save();
   ctx.translate(-camX, 0);
+  // Vision cones on the floor — what the cone covers, the hunter can see.
+  if (g.farmer) {
+    drawVisionCone(ctx, g.farmer.x, GROUND_Y - 4, g.farmer.dir, 300, g.farmer.state === 'chase' || g.farmer.state === 'alert');
+  }
+  if (g.dog && g.dog.active) {
+    drawVisionCone(ctx, g.dog.x, GROUND_Y - 4, g.dog.dir, 220, g.dog.state === 'chase');
+  }
   for (const h of g.level.haystacks) drawHaystack(ctx, h);
   for (const c of g.level.obstacles) drawCrate(ctx, c);
-  if (g.level.index !== 2) {
+  if (g.level.index !== 2 && g.level.index !== 3) {
     for (const p of g.level.pumpkins) drawPumpkin(ctx, p);
   }
   for (const o of g.hazards.ovens) drawKitchenOven(ctx, o, g.time);
   drawGate(ctx, g.level);
   for (const c of g.level.corns) if (!c.taken) drawCorn(ctx, c, g.time);
+  for (const c of g.level.golden || []) if (!c.taken) drawGoldenCorn(ctx, c, g.time);
+  for (const s of g.level.shields || []) if (!s.taken) drawShieldPickup(ctx, s, g.time);
+  if (g.pickups) for (const d of g.pickups.decoys) drawDecoyCorn(ctx, d);
   for (const k of g.hazards.falling) drawFallingKnife(ctx, k);
+  for (const p of g.hazards.plates || []) drawFallingPlate(ctx, p);
   drawSwingKnife(ctx, g.hazards.swing);
   drawFarmer(ctx, g.farmer, g.time);
+  if (g.dog && g.dog.active) drawDog(ctx, g.dog, g.time);
   drawTurkey(ctx, g.turkey, g.time);
   g.particles.draw(ctx, camX);
   ctx.restore();
 
+  // Red vignette while spotted or chased — the alarm you can see.
+  // (Frozen screenshot states compose without it: it is a transient
+  // full-screen tint, and it muddies a shrunk screenshot.)
+  const hunted =
+    !g.noVignette &&
+    (g.farmer.state === 'chase' || g.farmer.state === 'alert' ||
+      (g.dog && g.dog.active && g.dog.state === 'chase'));
+  if (hunted) {
+    const pulse = 0.22 + Math.sin(g.time / 9) * 0.08;
+    const vg = ctx.createRadialGradient(
+      VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.35,
+      VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.75,
+    );
+    vg.addColorStop(0, 'rgba(193,39,45,0)');
+    vg.addColorStop(1, `rgba(193,39,45,${pulse})`);
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  }
+
   drawHud(ctx, g);
   drawBanner(ctx, g.banner);
+
+  // Near-miss slow-mo flash: a white beat that says "that was CLOSE".
+  if (g.flash > 0) {
+    ctx.fillStyle = `rgba(255,243,214,${Math.min(0.35, g.flash / 24)})`;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  }
+
+  // Pause overlay: the game frozen, the how-to right there.
+  if (g.paused) {
+    ctx.fillStyle = 'rgba(26,15,8,0.72)';
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    outlineText(ctx, 'PAUSED', VIEW_W / 2, 170, 56, '#ffd97d');
+    text(ctx, 'The turkey catches its breath.', VIEW_W / 2, 222, 20, '#fff3d6');
+    ctx.fillStyle = 'rgba(26,15,8,0.6)';
+    roundRect(ctx, VIEW_W / 2 - 260, 260, 520, 130, 14);
+    ctx.fill();
+    text(ctx, 'ARROWS / WASD — run     SPACE — jump     SHIFT — sprint', VIEW_W / 2, 288, 16, '#fff3d6');
+    text(ctx, 'X — dash     C — throw corn decoy     DOWN in hay — hide', VIEW_W / 2, 316, 16, '#fff3d6');
+    text(ctx, 'Golden corn pays +50 but it is LOUD — the farmer hears it', VIEW_W / 2, 344, 16, '#ffd97d');
+    text(ctx, 'P / Esc — resume     M — mute', VIEW_W / 2, 372, 16, '#fff3d6');
+  }
   ctx.restore();
 }

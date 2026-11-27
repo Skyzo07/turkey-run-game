@@ -6,14 +6,18 @@ export class Hazards {
   constructor() {
     this.ovens = [];
     this.falling = [];
+    this.plates = [];
     this.swing = null;
     this.spawnTimer = 0;
+    this.plateTimer = 0;
   }
 
   reset(stageCfg, level, rng) {
     this.ovens = [];
     this.falling = [];
+    this.plates = [];
     this.spawnTimer = 90;
+    this.plateTimer = 120;
     const usable = level.length - 1900;
     for (let i = 0; i < stageCfg.ovenCount; i++) {
       const x = Math.min(1100 + rng() * usable + i * 700, level.length - 340);
@@ -21,11 +25,13 @@ export class Hazards {
     }
     if (stageCfg.swingKnife) {
       this.swing = {
-        pivotX: level.length * 0.62,
+        pivotX: level.length * (level.index === 3 ? 0.5 : 0.62),
         pivotY: 64,
-        len: 210,
+        len: level.index === 3 ? 250 : 210,
         angle: -0.5,
         vel: 0,
+        // The dining room's blade hangs from the chandelier: bigger, meaner.
+        big: level.index === 3,
       };
     } else {
       this.swing = null;
@@ -73,7 +79,38 @@ export class Hazards {
     }
     this.falling = this.falling.filter((k) => k.stuck < 90);
 
-    // The swinging carving knife over the kitchen floor.
+    // Falling dinner plates (dining room): the table is set, the china flies.
+    // Plates spin as they fall and shatter on the floor — same dodge, new look.
+    if (stageCfg.fallingPlates) {
+      this.plateTimer -= 1;
+      if (this.plateTimer <= 0) {
+        this.plateTimer = stageCfg.plateEveryFrames;
+        const x = camX + 200 + rng() * 560;
+        this.plates.push({ x, y: -30, vy: 0, rot: 0, vr: 0.12, warn: 20, stuck: 0 });
+      }
+    }
+    for (const p of this.plates) {
+      if (p.warn > 0) {
+        p.warn -= 1;
+        continue;
+      }
+      p.vy += 0.42;
+      p.y += p.vy;
+      p.rot += p.vr;
+      if (p.y > GROUND_Y - 14) {
+        p.y = GROUND_Y - 14;
+        p.stuck += 1;
+      }
+      const overlap =
+        Math.abs(turkey.x - p.x) < 32 &&
+        turkey.y + turkey.h / 2 > p.y - 8 &&
+        turkey.y - turkey.h / 2 < p.y + 16;
+      if (overlap && turkey.invuln <= 0 && p.stuck < 40) hit = true;
+    }
+    this.plates = this.plates.filter((p) => p.stuck < 90);
+
+    // The swinging carving knife over the kitchen floor (or the chandelier
+    // blade over the dining table).
     if (this.swing) {
       const s = this.swing;
       s.vel += -0.0016 * Math.sin(s.angle);
