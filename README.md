@@ -6,7 +6,13 @@
 
 Thanksgiving is coming, and you are the turkey. Sprint across the farmyard, slip through the barn, survive the kitchen — past the farmer, the falling carving knives, and the glowing oven — then crash the Thanksgiving dining room itself, dodge the flying plates and the chandelier blade, and dive out the open window to freedom. Don't be dinner.
 
-A complete 2D canvas game, played offline in a desktop browser from its own files: title screen with difficulty select, a run with a HUD (score, distance, lives, stage, stamina, combo, noise, dash, decoys), and an end screen for CAUGHT or ESCAPED with a restart — plus Thanksgiving Eve nights that run it back harder for bigger scores. All art is drawn in code, all sound is WebAudio — no network requests, no assets to download.
+A complete 2D canvas game, played offline in a desktop browser from its own files: title screen with difficulty select, a run with a HUD (score, distance, lives, stage, stamina, combo, noise, dash, decoys, shield, gravy slide), and an end screen for CAUGHT or ESCAPED with a restart — plus Thanksgiving Eve nights that run it back harder for bigger scores. All art is drawn in code, all sound is WebAudio — no network requests, no assets to download.
+
+## v3 — the finale you can actually win
+
+v3 rebuilds the escape around one goal: a decent player (and a determined turkey) can *finish* it. The stage-1 farmer is gentler and slower to chase, stamina lasts longer and comes back faster, feather shields are there from stage 1, every stage transition grants a grace period, hits grant longer invincibility, and a last-life shield appears when you are down to one heart. The kitchen telegraphs its danger: falling knives and plates warn twice as long, the swinging blade is slower, and every oven cycles HOT / COOL — cross in the cool window. Combos now survive a stage clear, and every stage clear breaks its score down (corn + run + bonus, +100 flawless).
+
+And the dining room finally has its boss: **THE CHEF** — tall toque, twirled moustache, hurled cleavers. He patrols the long table, chases at a walk you can outrun, and winds up with a shout before every throw. Jump or dash and the blade sails past. The fifth power-up, the **GRAVY SLIDE**, is the answer to all of it: 8 seconds of slippery speed no hunter can match, and the farm dog gives up the chase entirely while you slide.
 
 ## Controls
 
@@ -15,6 +21,9 @@ A complete 2D canvas game, played offline in a desktop browser from its own file
 - **Shift** — sprint (drains stamina, and it's LOUD — the farmer hears it)
 - **X / K** — dash (a burst of speed with brief invincibility, on a cooldown)
 - **C** — throw a corn decoy (the farm dog cannot resist it)
+- **Gravy boats** — grab one for an 8-second GRAVY SLIDE: 1.35× speed, no stamina drain, the dog gives up
+- **Golden corn** — +50 points, but the gobble is LOUD (the farmer hears it)
+- **Feather shield** — absorbs one hit; one per stage, from stage 1
 - **Hold Down / S in a haystack** — hide until the farmer gives up searching
 - **1 / 2 / 3** — difficulty on the title screen (Farmhand / Farmer / Thanksgiving Day)
 - **P / Esc** — pause (with the how-to on screen)
@@ -24,12 +33,12 @@ A complete 2D canvas game, played offline in a desktop browser from its own file
 
 ## The escape
 
-- **Stage 1 — The Farmyard:** the farmer patrols and chases when he spots you. A farm dog patrols too — faster than the farmer, but it can't enter a haystack and it will always abandon a chase for a thrown corn decoy. Grab corn, chain combos, jump the crates.
-- **Stage 2 — The Barn:** carving knives start raining from the loft and the farmer runs faster. Haystacks break his line of sight. A feather shield pickup absorbs one hit.
-- **Stage 3 — The Kitchen:** the oven floor burns, a carving knife swings from the ceiling, knives fall faster — reach the dining room and you are nearly free.
-- **Stage 4 — The Dining Room:** the table is set and YOU are the main course. Dinner plates rain from the chandelier, its blade swings low, the dog is back — dive out the open window and you are free.
+- **Stage 1 — The Farmyard:** the farmer patrols and chases when he spots you. A farm dog patrols too — faster than the farmer, but it can't enter a haystack and it will always abandon a chase for a thrown corn decoy. Grab corn, chain combos, jump the crates (or scramble over them).
+- **Stage 2 — The Barn:** carving knives start raining from the loft and the farmer runs faster. Haystacks break his line of sight — and cover you from falling blades. A feather shield pickup absorbs one hit. Keep running: the rain falls where you were, not where you are going.
+- **Stage 3 — The Kitchen:** the oven floor burns on a HOT / COOL cycle — cross in the cool window — a carving knife swings slowly from the ceiling, knives fall with a long warning flash — reach the dining room and you are nearly free.
+- **Stage 4 — The Dining Room:** the table is set and YOU are the main course. Dinner plates rain from the chandelier, its blade swings low, the dog is back — and THE CHEF patrols the table hurling cleavers at you. Dodge, slide, dive out the open window and you are free.
 
-3 lives (4 on Farmhand, 2 on Thanksgiving Day). Lose one when the farmer or the dog grabs you, a knife or plate hits you, or you touch the oven. Corn scores points, combos pay bonuses, golden corn pays +50 but its gobble is loud enough to bring the farmer running — the noise meter shows how much he can hear. Every stage cleared pays +500 and earns a decoy. Escape all four stages for the +1000 freedom bonus — then press N for the next night, harder, with a score multiplier.
+3 lives (4 on Farmhand, 2 on Thanksgiving Day). Lose one when the farmer, the dog or the Chef grabs you, a knife, plate or hurled cleaver hits you, or you touch a HOT oven. Corn scores points, combos pay bonuses and now survive stage clears, golden corn pays +50 but its gobble is loud enough to bring the farmer running — the noise meter shows how much he can hear. Every stage cleared pays +750 (plus +100 flawless) and earns a decoy, with a score breakdown on the banner. Escape all four stages for the +1000 freedom bonus — then press N for the next night, harder, with a score multiplier.
 
 ## Play it
 
@@ -44,17 +53,18 @@ Screenshot states (deterministic, for the dossier): `?shot=title`, `?shot=play`,
 
 ## Source layout
 
-- `game/src/main.js` — loop + state machine (title → play → end), pause, nights, wiring
+- `game/src/main.js` — loop + state machine (title → play → end), pause, nights, wiring, Chef + gravy + stage-clear breakdowns
 - `game/src/config.js` — tuning, stages, palette, difficulties, seeded RNG
-- `game/src/turkey.js` — player movement, jump, sprint stamina, hiding, shield
+- `game/src/turkey.js` — player movement, jump, sprint stamina, hiding, shield, gravy slide
 - `game/src/farmer.js` — farmer AI: patrol, spot, chase, search sweeps, corner rush, hearing
-- `game/src/dog.js` — the farm dog: patrol, chase, haystack standoff, decoy distraction
+- `game/src/dog.js` — the farm dog: patrol, chase, haystack standoff, decoy distraction, gives up on a sliding turkey
+- `game/src/chef.js` — THE CHEF (stage 4 boss): patrol, chase, wind-up, hurled cleavers
 - `game/src/dash.js` — the dash move: burst speed + i-frames on a cooldown
 - `game/src/noise.js` — the noise meter: loud turkeys get heard
-- `game/src/pickups.js` — golden corn, feather shields, thrown-corn decoys
-- `game/src/hazards.js` — oven zones, falling and swinging carving knives, falling plates
+- `game/src/pickups.js` — golden corn, feather shields, gravy slides, thrown-corn decoys
+- `game/src/hazards.js` — oven zones (HOT / COOL cycles), falling and swinging carving knives, falling plates
 - `game/src/levels.js` — stage layouts (farmyard → barn → kitchen → dining room)
-- `game/src/render.js` — all canvas drawing: turkey, farmer, dog, farm, kitchen, dining room, HUD
+- `game/src/render.js` — all canvas drawing: turkey, farmer, dog, THE CHEF, farm, kitchen, dining room, HUD
 - `game/src/audio.js` — WebAudio gobbles, barks, alarms, jingles, per-stage music
 - `game/src/input.js` — keyboard + mouse
 - `game/src/particles.js` — feathers, dust, sparkles, screen shake, the farmer's flying hat

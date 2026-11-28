@@ -60,7 +60,7 @@ export class Dog {
 
   turkeyInHaystack(turkey, level) {
     return level.haystacks.some(
-      (h) => turkey.x > h.x - 10 && turkey.x < h.x + h.w + 10 && turkey.onGround,
+      (h) => turkey.x > h.x - 24 && turkey.x < h.x + h.w + 24 && turkey.onGround,
     );
   }
 
@@ -117,7 +117,7 @@ export class Dog {
       if (this.x > right) this.dir = -1;
       if (this.canSee(turkey, level)) {
         this.state = 'chase';
-        this.chaseT = 200;
+        this.chaseT = 150;
         this.barkT = 60;
         this.lastSeenX = turkey.x;
         event = 'bark';
@@ -128,7 +128,7 @@ export class Dog {
       // paces outside it and barks — it never goes in.
       if (turkey.hidden && this.turkeyInHaystack(turkey, level)) {
         const hx = level.haystacks.find(
-          (h) => turkey.x > h.x - 10 && turkey.x < h.x + h.w + 10,
+          (h) => turkey.x > h.x - 24 && turkey.x < h.x + h.w + 24,
         );
         const edgeX = this.x < turkey.x ? hx.x - 46 : hx.x + hx.w + 46;
         const edx = edgeX - this.x;

@@ -16,12 +16,14 @@ export class Hazards {
     this.ovens = [];
     this.falling = [];
     this.plates = [];
-    this.spawnTimer = 90;
-    this.plateTimer = 120;
+    this.spawnTimer = 200;
+    this.plateTimer = 200;
     const usable = level.length - 1900;
     for (let i = 0; i < stageCfg.ovenCount; i++) {
       const x = Math.min(1100 + rng() * usable + i * 700, level.length - 340);
-      this.ovens.push({ x, w: 150, y: GROUND_Y - 92, h: 92 });
+      // Ovens cycle HOT / COOL: 170 frames burning, then 130 frames cool —
+      // a visible safe window to dash across. cycle starts staggered.
+      this.ovens.push({ x, w: 90, y: GROUND_Y - 92, h: 92, cycle: (i * 150 + rng() * 120) | 0, hot: true });
     }
     if (stageCfg.swingKnife) {
       this.swing = {
@@ -42,22 +44,33 @@ export class Hazards {
   update(turkey, stageCfg, camX, rng) {
     let hit = false;
 
-    // Oven floor: glowing hot zone — touching it burns.
+    // Oven floor: glowing hot zone — touching it burns, but only while
+    // it is HOT. In its cool window the turkey can run straight across.
     for (const o of this.ovens) {
+      o.cycle = (o.cycle + 1) % 300;
+      o.hot = o.cycle < 170;
       const overlap =
         turkey.x + 18 > o.x &&
         turkey.x - 18 < o.x + o.w &&
         turkey.feetY > o.y + 14;
-      if (overlap && turkey.invuln <= 0) hit = true;
+      if (o.hot && overlap && turkey.invuln <= 0) hit = true;
     }
 
     // Falling carving knives: a warning flash, then the blade drops.
+    // v3: the telegraph lasts twice as long (40 frames) — you can see it.
+    // Spawn zones dodge the turkey's arrival window: knives fall either
+    // close (the turkey passes under during the warning — safe) or far
+    // (they stick in the floor before the turkey arrives — safe), never
+    // in the band where a steadily running turkey meets the falling blade.
+    // A running turkey threads the rain; a turkey that stops gets caught.
     if (stageCfg.fallingKnives) {
       this.spawnTimer -= 1;
       if (this.spawnTimer <= 0) {
         this.spawnTimer = stageCfg.knifeEveryFrames;
-        const x = camX + 200 + rng() * 560;
-        this.falling.push({ x, y: -40, vy: 0, warn: 20, stuck: 0 });
+        const x = rng() < 0.5
+          ? camX + 180 + rng() * 220
+          : camX + 780 + rng() * 60;
+        this.falling.push({ x, y: -40, vy: 0, warn: 40, stuck: 0 });
       }
     }
     for (const k of this.falling) {
@@ -75,18 +88,25 @@ export class Hazards {
         Math.abs(turkey.x - k.x) < 26 &&
         turkey.y + turkey.h / 2 > k.y - 10 &&
         turkey.y - turkey.h / 2 < k.y + 46;
-      if (overlap && turkey.invuln <= 0 && k.stuck < 40) hit = true;
+      // A blade still falling can kill you; once it is stuck in the floor
+      // it is just scenery — dodge the fall, not the aftermath. And a
+      // turkey hidden in a haystack is under cover: the blade sticks in
+      // the hay, not the turkey.
+      if (overlap && turkey.invuln <= 0 && k.stuck === 0 && !turkey.hidden) hit = true;
     }
     this.falling = this.falling.filter((k) => k.stuck < 90);
 
     // Falling dinner plates (dining room): the table is set, the china flies.
     // Plates spin as they fall and shatter on the floor — same dodge, new look.
+    // Same safe spawn zones as the knives (see above).
     if (stageCfg.fallingPlates) {
       this.plateTimer -= 1;
       if (this.plateTimer <= 0) {
         this.plateTimer = stageCfg.plateEveryFrames;
-        const x = camX + 200 + rng() * 560;
-        this.plates.push({ x, y: -30, vy: 0, rot: 0, vr: 0.12, warn: 20, stuck: 0 });
+        const x = rng() < 0.5
+          ? camX + 180 + rng() * 220
+          : camX + 780 + rng() * 60;
+        this.plates.push({ x, y: -30, vy: 0, rot: 0, vr: 0.12, warn: 40, stuck: 0 });
       }
     }
     for (const p of this.plates) {
@@ -105,15 +125,18 @@ export class Hazards {
         Math.abs(turkey.x - p.x) < 32 &&
         turkey.y + turkey.h / 2 > p.y - 8 &&
         turkey.y - turkey.h / 2 < p.y + 16;
-      if (overlap && turkey.invuln <= 0 && p.stuck < 40) hit = true;
+      // Same rule as the knives: a falling plate hurts, a shattered one
+      // on the floor does not — and a hidden turkey is under cover.
+      if (overlap && turkey.invuln <= 0 && p.stuck === 0 && !turkey.hidden) hit = true;
     }
     this.plates = this.plates.filter((p) => p.stuck < 90);
 
     // The swinging carving knife over the kitchen floor (or the chandelier
-    // blade over the dining table).
+    // blade over the dining table). v3: it swings slower — a visible
+    // wind-up you can time your run under.
     if (this.swing) {
       const s = this.swing;
-      s.vel += -0.0016 * Math.sin(s.angle);
+      s.vel += -0.0011 * Math.sin(s.angle);
       s.vel *= 0.995;
       s.angle += s.vel;
       const bx = s.pivotX + Math.sin(s.angle) * s.len;

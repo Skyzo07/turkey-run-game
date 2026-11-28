@@ -12,6 +12,7 @@ export class Pickups {
   constructor() {
     this.golden = [];
     this.shields = [];
+    this.gravy = [];
     this.decoys = [];
     this.decoyCount = 3;
     this.throwCooldown = 0;
@@ -20,6 +21,7 @@ export class Pickups {
   reset(level) {
     this.golden = level.golden || [];
     this.shields = level.shields || [];
+    this.gravy = level.gravy || [];
     this.decoys = [];
     this.throwCooldown = 0;
   }

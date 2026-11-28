@@ -109,7 +109,7 @@ export class Farmer {
       if (this.x > right) this.dir = -1;
       if (this.canSee(turkey, level)) {
         this.state = 'alert';
-        this.alertT = 36;
+        this.alertT = 48;
         this.lastSeenX = turkey.x;
         this.exclaimT = 50;
         event = 'spotted';
@@ -121,7 +121,9 @@ export class Farmer {
     } else if (this.state === 'chase') {
       const nearGate = turkey.x > level.length - 300;
       const cornered = this.turkeyCornered(turkey, level);
-      let speed = this.chaseSpeed + (nearGate ? 0.55 : 0) + (cornered ? 0.7 : 0);
+      // v3: the corner rush and the near-gate surge are gentler — a chase
+      // should feel scary, not inescapable.
+      let speed = this.chaseSpeed + (nearGate ? 0.25 : 0) + (cornered ? 0.3 : 0);
       this.x += Math.sign(dx) * speed;
       this.dir = Math.sign(dx) || 1;
       this.lastSeenX = turkey.x;
@@ -158,7 +160,7 @@ export class Farmer {
       }
       if (this.canSee(turkey, level)) {
         this.state = 'alert';
-        this.alertT = 30;
+        this.alertT = 36;
         this.exclaimT = 50;
         event = 'spotted';
       } else if (this.searchT <= 0) {

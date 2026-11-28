@@ -3,7 +3,9 @@
 import {
   DASH_SPEED,
   GRAVITY,
+  GRAVY_SPEED_MUL,
   GROUND_Y,
+  HIDE_HOLD_FRAMES,
   JUMP_COST,
   JUMP_VELOCITY,
   SPRINT_DRAIN,
@@ -19,6 +21,7 @@ export class Turkey {
     this.stamina = STAMINA_MAX;
     this.hidden = false;
     this.hideTimer = 0;
+    this.hiddenT = 0;
     this.invuln = 0;
     this.animT = 0;
     this.moving = false;
@@ -26,6 +29,7 @@ export class Turkey {
     this.shield = false;
     this.dashFrames = 0;
     this.dashDir = 1;
+    this.slideT = 0;
   }
 
   reset(x, y) {
@@ -39,11 +43,17 @@ export class Turkey {
     this.onGround = true;
     this.hidden = false;
     this.hideTimer = 0;
+    this.hiddenT = 0;
     this.invuln = 0;
     this.animT = 0;
     this.shield = false;
     this.dashFrames = 0;
     this.dashDir = 1;
+    this.slideT = 0;
+  }
+
+  get sliding() {
+    return this.slideT > 0;
   }
 
   get feetY() {
@@ -57,7 +67,11 @@ export class Turkey {
     let jumped = false;
 
     const wantSprint = input.sprint() && this.stamina > 12;
-    const speed = wantSprint ? SPRINT_SPEED : WALK_SPEED;
+    // Gravy slide: a slippery 1.35x on every step, and the slide carries
+    // you — no sprint drain while it lasts.
+    const slideMul = this.slideT > 0 ? GRAVY_SPEED_MUL : 1;
+    const speed = (wantSprint ? SPRINT_SPEED : WALK_SPEED) * slideMul;
+    if (this.slideT > 0) this.slideT -= 1;
 
     if (this.dashFrames > 0) {
       // Dashing: the burst owns the velocity — no steering, no sprint drain.
@@ -78,7 +92,7 @@ export class Turkey {
       if (Math.abs(this.vx) < 0.1) this.vx = 0;
     }
 
-    if (wantSprint && this.moving && this.onGround && this.dashFrames <= 0) {
+    if (wantSprint && this.moving && this.onGround && this.dashFrames <= 0 && this.slideT <= 0) {
       this.sprinting = true;
       this.stamina = Math.max(0, this.stamina - SPRINT_DRAIN);
     } else if (!wantSprint) {
@@ -96,7 +110,9 @@ export class Turkey {
     this.x += this.vx;
     this.y += this.vy;
 
-    // Crates block the turkey on the ground: jump over them.
+    // Crates block the turkey on the ground — jump over them, or scramble
+    // over: running into a low crate hops you onto it instead of stopping
+    // you dead (a stalled turkey is a caught turkey).
     for (const c of level.obstacles) {
       const overlapX = this.x + this.w / 2 > c.x && this.x - this.w / 2 < c.x + c.w;
       const feetAboveTop = this.feetY <= c.y + 8;
@@ -105,9 +121,10 @@ export class Turkey {
         this.vy = 0;
         this.onGround = true;
       } else if (overlapX && this.feetY > c.y + 10 && this.onGround) {
-        // Running into the side of a crate: stop.
-        if (this.vx > 0) this.x = c.x - this.w / 2;
-        if (this.vx < 0) this.x = c.x + c.w + this.w / 2;
+        // Running into the side of a crate: scramble up onto it.
+        this.vy = -8;
+        this.onGround = false;
+        this.y -= 2;
       }
     }
 
@@ -119,17 +136,26 @@ export class Turkey {
 
     this.x = Math.max(30, Math.min(level.length - 60, this.x));
 
-    // Hiding: stand in a haystack and hold Down for a beat.
+    // Hiding: stand in a haystack and hold Down for a beat. The margin is
+    // generous on purpose — a turkey at the haystack's edge is IN the hay.
     const inHay = level.haystacks.some(
-      (h) => this.x > h.x - 10 && this.x < h.x + h.w + 10 && this.onGround,
+      (h) => this.x > h.x - 24 && this.x < h.x + h.w + 24 && this.onGround,
     );
     if (inHay && input.hideHeld()) {
       this.hideTimer += 1;
-      if (this.hideTimer >= 18) this.hidden = true;
+      if (this.hideTimer >= HIDE_HOLD_FRAMES) this.hidden = true;
     } else if (!inHay || this.moving || !this.onGround) {
+      // Slipping out of the hay after a real hide: a beat of cover while
+      // you get moving again, so the farmer parked next to the haystack
+      // does not grab you the instant you emerge.
+      if (this.hidden && this.hiddenT >= 60 && this.invuln < 60) {
+        this.invuln = 60;
+      }
       this.hideTimer = 0;
       this.hidden = false;
+      this.hiddenT = 0;
     }
+    if (this.hidden) this.hiddenT += 1;
 
     if (this.invuln > 0) this.invuln -= 1;
     this.animT += this.moving ? 1 : 0.3;

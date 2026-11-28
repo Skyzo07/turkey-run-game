@@ -10,8 +10,13 @@ import {
   DIFFICULTIES,
   DOG_CHASE_SPEED,
   ESCAPE_BONUS,
+  FLAWLESS_STAGE_BONUS,
   GOLDEN_CORN_SCORE,
+  GRAVY_SCORE,
+  GRAVY_SLIDE_FRAMES,
   GROUND_Y,
+  HIT_IFRAMES,
+  NEAR_MISS_BONUS,
   NOISE_DASH,
   NOISE_GOLDEN,
   NOISE_JUMP,
@@ -27,6 +32,7 @@ import { Input } from './input.js';
 import { Turkey } from './turkey.js';
 import { Farmer } from './farmer.js';
 import { Dog } from './dog.js';
+import { Chef } from './chef.js';
 import { Dash } from './dash.js';
 import { NoiseMeter } from './noise.js';
 import { Pickups } from './pickups.js';
@@ -50,6 +56,7 @@ export const input = new Input(canvas);
 export const turkey = new Turkey();
 export const farmer = new Farmer();
 export const dog = new Dog();
+export const chef = new Chef();
 export const dash = new Dash();
 export const noise = new NoiseMeter();
 export const pickups = new Pickups();
@@ -90,6 +97,7 @@ export const G = {
   turkey,
   farmer,
   dog,
+  chef,
   dash,
   noise,
   pickups,
@@ -118,17 +126,25 @@ function loadStage(index) {
     plateEveryFrames: Math.max(50, Math.round(cfg.plateEveryFrames * diff.knifeMul * nightKnifeMul)),
   };
   turkey.reset(120, GROUND_Y);
-  farmer.reset(720, G.level.scaled);
+  farmer.reset(720 + index * 80, G.level.scaled);
   dog.active = !!cfg.dog;
   dog.reset(G.level.length * 0.55);
   dog.chaseSpeed = DOG_CHASE_SPEED * diff.farmerMul * nightChaseMul;
+  chef.active = !!cfg.chef;
+  chef.reset(G.level.length * 0.62, diff.farmerMul * nightChaseMul);
   dash.reset();
   noise.reset();
   pickups.reset(G.level);
   hazards.reset(G.level.scaled, G.level, () => Math.random());
   G.camX = 0;
-  G.combo = 0;
-  G.comboTimer = 0;
+  // v3: the combo PERSISTS across a stage clear — a good run keeps paying.
+  // Only a hit, a timeout or a fresh game resets it (see startGame/loseLife).
+  // Stage-transition grace: 3 s of i-frames so the new stage never
+  // kills you the instant you arrive.
+  turkey.invuln = 180;
+  G.stageCornStart = G.cornEaten;
+  G.stageDistStart = G.distance;
+  G.stageDeaths = 0;
   particles.spawnLeaves(0, -10, 12);
   setBanner(cfg.name, cfg.sub, '#ffd97d');
   sounds.startMusic(index);
@@ -197,7 +213,8 @@ function loseLife(sourceX) {
   if (turkey.invuln > 0) return;
   G.lives -= 1;
   G.combo = 0;
-  turkey.invuln = 120;
+  G.stageDeaths = (G.stageDeaths || 0) + 1;
+  turkey.invuln = HIT_IFRAMES;
   turkey.vy = -9;
   turkey.vx = sourceX !== undefined ? Math.sign(turkey.x - sourceX) * 6 : -6;
   turkey.onGround = false;
@@ -207,7 +224,13 @@ function loseLife(sourceX) {
   if (G.lives <= 0) {
     endGame('caught');
   } else {
-    setBanner('OUCH!', 'A life lost — shake it off and run!', '#ff8a7a');
+    // Last life: a feather shield appears — one more chance, on the house.
+    if (G.lives === 1 && !turkey.shield) {
+      turkey.shield = true;
+      setBanner('LAST LIFE — SHIELD!', 'A feather shield appears. Make it count!', '#7fd8ff');
+    } else {
+      setBanner('OUCH!', 'A life lost — shake it off and run!', '#ff8a7a');
+    }
   }
 }
 
@@ -249,6 +272,17 @@ function collectShield(s) {
   particles.spawnSparkle(s.x, s.y, 12);
   sounds.pickup(8);
   setBanner('FEATHER SHIELD!', 'One hit, on the house', '#7fd8ff');
+}
+
+// Gravy slide (power-up #5): 8 seconds of slippery speed — faster than
+// any hunter, and the dog gives up the chase while you slide.
+function collectGravy(g) {
+  g.taken = true;
+  turkey.slideT = GRAVY_SLIDE_FRAMES;
+  G.score += Math.round(GRAVY_SCORE * G.scoreMult);
+  particles.spawnSparkle(g.x, g.y, 14);
+  sounds.gravy();
+  setBanner('GRAVY SLIDE!', 'Too slippery to catch — 8 seconds of speed!', '#f2b134');
 }
 
 function updatePlay() {
@@ -298,7 +332,7 @@ function updatePlay() {
     if (Math.abs(dx) < 34 && Math.abs(dy) < 40) collectCorn(c);
   }
 
-  // Golden corn + feather shields.
+  // Golden corn + feather shields + gravy slides.
   for (const c of G.level.golden) {
     if (c.taken) continue;
     if (Math.abs(turkey.x - c.x) < 36 && Math.abs(turkey.y - c.y) < 44) collectGolden(c);
@@ -306,6 +340,14 @@ function updatePlay() {
   for (const s of G.level.shields) {
     if (s.taken) continue;
     if (Math.abs(turkey.x - s.x) < 36 && Math.abs(turkey.y - s.y) < 44) collectShield(s);
+  }
+  for (const gv of G.level.gravy) {
+    if (gv.taken) continue;
+    if (Math.abs(turkey.x - gv.x) < 36 && Math.abs(turkey.y - gv.y) < 44) collectGravy(gv);
+  }
+  // Gravy trail: slippery drips behind a sliding turkey.
+  if (turkey.sliding && G.time % 6 === 0) {
+    particles.spawnDust(turkey.x - turkey.facing * 20, turkey.feetY, 1);
   }
 
   // Combo decay.
@@ -337,8 +379,14 @@ function updatePlay() {
     }
   }
 
-  // The farm dog: faster than the farmer, but bribable with corn.
+  // The farm dog: faster than the farmer, but bribable with corn — and it
+  // gives up entirely on a turkey sliding past on gravy (too slippery).
   const dogEvent = dog.update(turkey, G.level, pickups.decoys);
+  if (turkey.sliding && dog.state === 'chase') {
+    dog.state = 'patrol';
+    dog.homeX = dog.x;
+    setBanner('TOO SLIPPERY!', 'The dog gives up — gravy beats teeth', '#f2b134');
+  }
   if (dogEvent === 'bark') {
     sounds.bark();
     setBanner('WOOF!', 'The dog has your scent — run or throw a decoy (C)!', '#f2b134');
@@ -351,6 +399,24 @@ function updatePlay() {
       dog.homeX = Math.max(60, turkey.x - 320);
       dog.x = dog.homeX;
     }
+  }
+
+  // THE CHEF (stage 4 boss): dodge his hurled cleavers, outrun his chase.
+  const chefEvent = chef.update(turkey, G.level);
+  if (chefEvent === 'windup') {
+    sounds.chefWindup();
+    setBanner('THE CHEF WINDS UP!', 'A cleaver is coming — JUMP or DASH!', '#ff5a3c');
+  } else if (chefEvent === 'throw') {
+    sounds.chefThrow();
+  } else if (chefEvent === 'caught') {
+    loseLife(chef.x);
+    if (G.mode !== 'end') {
+      chef.state = 'patrol';
+      chef.homeX = Math.max(60, turkey.x - 320);
+      chef.x = chef.homeX;
+    }
+  } else if (chefEvent === 'hit') {
+    loseLife(turkey.x + 40);
   }
 
   // Hazards: oven + knives + plates.
@@ -369,13 +435,13 @@ function updatePlay() {
     G.time - G.lastNearMiss > 180
   ) {
     G.lastNearMiss = G.time;
-    G.score += 25;
+    G.score += Math.round(NEAR_MISS_BONUS * G.scoreMult);
     G.slowmo = 36;
     G.flash = 12;
     farmer.hatOff = 120;
     particles.spawnHat(farmer.x, farmer.y - 50);
     particles.spawnSparkle(turkey.x, turkey.y - 20, 10);
-    setBanner('CLOSE ONE!', '+25 — that was nearly dinner', '#f2b134');
+    setBanner('CLOSE ONE!', `+${NEAR_MISS_BONUS} — that was nearly dinner`, '#f2b134');
     sounds.gobble();
   }
 
@@ -384,10 +450,16 @@ function updatePlay() {
     sounds.hide();
   }
 
-  // Reached the gate: next stage, or freedom.
+  // Reached the gate: next stage, or freedom. The banner breaks the
+  // score down so every stage feels like it paid: corn + distance + bonus,
+  // plus a flawless bonus for clearing without losing a life.
   if (turkey.x >= G.level.gateX - 20 && turkey.onGround) {
     G.stagesCleared += 1;
-    G.score += Math.round(STAGE_CLEAR_BONUS * G.scoreMult);
+    const cornPts = (G.cornEaten - (G.stageCornStart || 0)) * CORN_SCORE;
+    const distPts = G.distance - (G.stageDistStart || 0);
+    const flawless = (G.stageDeaths || 0) === 0 ? FLAWLESS_STAGE_BONUS : 0;
+    const clearPts = Math.round((STAGE_CLEAR_BONUS + flawless) * G.scoreMult);
+    G.score += clearPts;
     G.distanceTotal += G.distance;
     pickups.earnDecoy();
     if (G.stageIndex >= STAGES.length - 1) {
@@ -395,8 +467,13 @@ function updatePlay() {
     } else {
       sounds.jingle();
       particles.spawnFeathers(turkey.x, turkey.y, 30);
+      const clearedStage = STAGES[G.stageIndex].name;
       loadStage(G.stageIndex + 1);
-      setBanner('STAGE CLEAR!', `+${STAGE_CLEAR_BONUS} — deeper into the escape`, '#7bc96f');
+      setBanner(
+        `STAGE CLEAR! +${clearPts}`,
+        `${clearedStage} — corn +${cornPts} · run +${distPts} · bonus +${STAGE_CLEAR_BONUS}${flawless ? ' · FLAWLESS +100' : ''}`,
+        '#7bc96f',
+      );
     }
   }
 
@@ -549,6 +626,10 @@ function applyShot() {
     G.time = 40;
     G.banner = null;
     G.noVignette = true;
+    // Frozen shots compose without the spawn-protection blink.
+    turkey.invuln = 0;
+    // A gravy boat on the running line, ready to grab.
+    if (G.level.gravy[0]) { G.level.gravy[0].x = 640; G.level.gravy[0].y = GROUND_Y - 66; }
     particles.spawnFeathers(520, 380, 6);
     particles.spawnDust(500, GROUND_Y, 5);
   } else if (shot === 'kitchen') {
@@ -575,6 +656,7 @@ function applyShot() {
     G.time = 40;
     G.banner = null;
     G.noVignette = true;
+    turkey.invuln = 0;
     // Compose the kitchen dangers into frame, clear of any banner text:
     // the glowing oven big on the right, the swinging knife low mid-swing.
     if (G.hazards.ovens[0]) G.hazards.ovens[0].x = 700;
@@ -586,6 +668,8 @@ function applyShot() {
       G.hazards.swing.bladeY = 64 + Math.cos(0.7) * 210;
     }
     G.hazards.falling.push({ x: 880, y: 120, vy: 2, warn: 0, stuck: 0 });
+    // A gravy boat by the oven — slide straight across while it is cool.
+    if (G.level.gravy[0]) { G.level.gravy[0].x = 820; G.level.gravy[0].y = GROUND_Y - 66; }
     particles.spawnSparkle(700, 380, 8);
   } else if (shot === 'dining') {
     startGame();
@@ -619,6 +703,18 @@ function applyShot() {
     G.time = 40;
     G.banner = null;
     G.noVignette = true;
+    turkey.invuln = 0;
+    // THE CHEF, mid-windup, cleaver raised — the finale's money shot: the
+    // boss, the chandelier blade, falling plates, the shielded turkey.
+    chef.active = true;
+    chef.x = 700;
+    chef.y = GROUND_Y - 52;
+    chef.state = 'windup';
+    chef.windupT = 30;
+    chef.exclaimT = 40;
+    chef.dir = -1;
+    chef.knives.push({ x: 600, y: 360, vx: -7, rot: 0.5, vr: 0.35, life: 200 });
+    if (G.level.gravy[0]) { G.level.gravy[0].x = 620; G.level.gravy[0].y = GROUND_Y - 66; }
     // The finale composed: chandelier blade swinging low, plates falling,
     // a golden corn on the table's edge, the open window ahead.
     if (G.hazards.swing) {
@@ -663,6 +759,13 @@ window.GOBBLE = {
       farmerX: Math.round(farmer.x),
       dogState: dog.active ? dog.state : 'absent',
       dogX: Math.round(dog.x),
+      chefState: chef.active ? chef.state : 'absent',
+      chefX: Math.round(chef.x),
+      chefThrows: chef.throws,
+      sliding: turkey.sliding,
+      slideT: turkey.slideT,
+      gravyLeft: G.level.gravy ? G.level.gravy.filter((g) => !g.taken).length : 0,
+      powerups: ['dash', 'decoy', 'golden corn', 'feather shield', 'gravy slide'],
       turkeyX: Math.round(turkey.x),
       turkeyHidden: turkey.hidden,
       stamina: Math.round(turkey.stamina),

@@ -348,6 +348,154 @@ export function drawShieldPickup(ctx, s, time) {
   outlineText(ctx, 'SHIELD', s.x, s.y - 30 + bobY, 13, '#7fd8ff');
 }
 
+// Gravy slide pickup: a little boat of gravy — 8 seconds of slippery speed.
+export function drawGravyPickup(ctx, gv, time) {
+  const bobY = Math.sin(time / 18 + gv.bob) * 3;
+  ctx.save();
+  ctx.translate(gv.x, gv.y + bobY);
+  const pulse = 0.5 + Math.sin(time / 10) * 0.3;
+  ctx.fillStyle = `rgba(242,177,52,${pulse * 0.45})`;
+  ctx.beginPath();
+  ctx.arc(0, 0, 24, 0, Math.PI * 2);
+  ctx.fill();
+  // The boat.
+  ctx.fillStyle = '#fff3d6';
+  ctx.beginPath();
+  ctx.ellipse(0, 2, 16, 9, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#8a5a2b';
+  ctx.beginPath();
+  ctx.ellipse(0, -2, 13, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // The gravy itself, glossy brown.
+  ctx.fillStyle = '#a06a35';
+  ctx.beginPath();
+  ctx.ellipse(0, -3, 11, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#d9a05b';
+  ctx.beginPath();
+  ctx.ellipse(-3, -4, 4, 2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  outlineText(ctx, 'GRAVY!', gv.x, gv.y - 32 + bobY, 13, '#f2b134');
+}
+
+// --- THE CHEF: tall white toque, red neckerchief, white apron, cleaver ---
+export function drawChef(ctx, c, time) {
+  const winding = c.state === 'windup';
+  const walking = c.state === 'chase' || c.state === 'patrol';
+  const bob = walking ? Math.abs(Math.sin(c.animT * 0.25)) * 3 : 0;
+  ctx.save();
+  ctx.translate(c.x, c.y - bob);
+  ctx.scale(c.dir, 1);
+  // Legs (checked trousers).
+  const step = walking ? Math.sin(c.animT * 0.25) * 8 : 0;
+  ctx.strokeStyle = '#3b3b4a';
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.moveTo(-8, 30);
+  ctx.lineTo(-8 + step, 50);
+  ctx.moveTo(8, 30);
+  ctx.lineTo(8 - step, 50);
+  ctx.stroke();
+  // Apron over a white coat.
+  ctx.fillStyle = '#fff3d6';
+  ctx.fillRect(-20, -30, 40, 62);
+  ctx.fillStyle = '#e8dcc0';
+  ctx.fillRect(-16, -30, 32, 56);
+  ctx.fillStyle = '#c1272d';
+  ctx.fillRect(-20, -30, 40, 8);
+  // Arms — the cleaver arm raises high during the wind-up.
+  const armUp = winding ? -1 : 0.4;
+  ctx.strokeStyle = '#fff3d6';
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.moveTo(-14, -22);
+  ctx.lineTo(-26, 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(14, -22);
+  ctx.lineTo(14 + 16 * armUp, -22 - 26 * (winding ? 1 : 0.2));
+  ctx.stroke();
+  // The cleaver in his raised hand.
+  const hx = 14 + 16 * armUp;
+  const hy = -22 - 26 * (winding ? 1 : 0.2);
+  ctx.save();
+  ctx.translate(hx, hy);
+  ctx.rotate(winding ? -0.5 : 0.5);
+  ctx.fillStyle = '#cfd6dd';
+  ctx.fillRect(-4, -26, 12, 22);
+  ctx.beginPath();
+  ctx.moveTo(-4, -4);
+  ctx.lineTo(8, -4);
+  ctx.lineTo(4, 6);
+  ctx.lineTo(-4, 6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#3b1f0e';
+  ctx.fillRect(-4, -32, 12, 7);
+  ctx.restore();
+  // Head + big white toque + red neckerchief.
+  ctx.fillStyle = '#e8b88a';
+  ctx.beginPath();
+  ctx.arc(0, -42, 12, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#c1272d';
+  ctx.beginPath();
+  ctx.moveTo(-8, -32);
+  ctx.lineTo(8, -32);
+  ctx.lineTo(0, -22);
+  ctx.closePath();
+  ctx.fill();
+  // Moustache — he twirls it while you run.
+  ctx.strokeStyle = '#3b1f0e';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(2, -38);
+  ctx.quadraticCurveTo(8, -34, 12, -38);
+  ctx.moveTo(12, -38);
+  ctx.quadraticCurveTo(16, -34, 20, -38);
+  ctx.stroke();
+  // The toque.
+  ctx.fillStyle = '#fff3d6';
+  ctx.beginPath();
+  ctx.ellipse(0, -58, 20, 12, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(-10, -64, 10, 10, 0, 0, Math.PI * 2);
+  ctx.ellipse(10, -64, 10, 10, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#e8dcc0';
+  ctx.fillRect(-16, -52, 32, 6);
+  ctx.restore();
+  if (c.exclaimT > 0) {
+    outlineText(ctx, winding ? '!' : '!', c.x, c.y - 96, winding ? 52 : 40, winding ? '#ff5a3c' : '#ffd97d');
+  } else if (c.state === 'chase') {
+    outlineText(ctx, 'GRR!', c.x, c.y - 92, 22, '#ff8a7a');
+  }
+  if (winding) {
+    outlineText(ctx, 'CLEAVER INCOMING — JUMP!', c.x, c.y - 128, 18, '#ff5a3c');
+  }
+}
+
+// A cleaver the Chef hurled: spinning steel, mid-flight.
+export function drawChefKnife(ctx, k) {
+  ctx.save();
+  ctx.translate(k.x, k.y);
+  ctx.rotate(k.rot);
+  ctx.fillStyle = '#cfd6dd';
+  ctx.fillRect(-5, -20, 10, 26);
+  ctx.beginPath();
+  ctx.moveTo(-5, 6);
+  ctx.lineTo(5, 6);
+  ctx.lineTo(0, 16);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#3b1f0e';
+  ctx.fillRect(-4, -28, 8, 9);
+  ctx.restore();
+}
+
 // A thrown decoy kernel, sitting on the ground waiting for the dog.
 export function drawDecoyCorn(ctx, d) {
   ctx.save();
@@ -490,16 +638,19 @@ export function drawPumpkin(ctx, p) {
 
 export function drawKitchenOven(ctx, o, time) {
   const flicker = Math.sin(time / 6) * 4;
+  const cool = o.hot === false;
   ctx.save();
-  // Heat glow on the floor.
-  const glow = ctx.createRadialGradient(
-    o.x + o.w / 2, GROUND_Y, 10,
-    o.x + o.w / 2, GROUND_Y, 130,
-  );
-  glow.addColorStop(0, 'rgba(255,120,30,0.5)');
-  glow.addColorStop(1, 'rgba(255,120,30,0)');
-  ctx.fillStyle = glow;
-  ctx.fillRect(o.x - 90, GROUND_Y - 90, o.w + 180, 90);
+  // Heat glow on the floor — none while the oven is in its cool window.
+  if (!cool) {
+    const glow = ctx.createRadialGradient(
+      o.x + o.w / 2, GROUND_Y, 10,
+      o.x + o.w / 2, GROUND_Y, 130,
+    );
+    glow.addColorStop(0, 'rgba(255,120,30,0.5)');
+    glow.addColorStop(1, 'rgba(255,120,30,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(o.x - 90, GROUND_Y - 90, o.w + 180, 90);
+  }
   // Oven body.
   ctx.fillStyle = '#4a4a55';
   roundRect(ctx, o.x, o.y, o.w, o.h, 8);
@@ -507,23 +658,36 @@ export function drawKitchenOven(ctx, o, time) {
   ctx.fillStyle = '#2e2e36';
   roundRect(ctx, o.x + 12, o.y + 34, o.w - 24, o.h - 46, 6);
   ctx.fill();
-  // Fire in the door window.
-  const fire = ctx.createLinearGradient(0, o.y + 40, 0, o.y + o.h - 12);
-  fire.addColorStop(0, '#ffd97d');
-  fire.addColorStop(0.5, '#f4842f');
-  fire.addColorStop(1, '#c1272d');
-  ctx.fillStyle = fire;
-  roundRect(ctx, o.x + 20, o.y + 42, o.w - 40, o.h - 54, 6);
-  ctx.fill();
-  ctx.fillStyle = '#fff3d6';
-  ctx.beginPath();
-  ctx.moveTo(o.x + o.w / 2 - 14 + flicker, o.y + o.h - 16);
-  ctx.quadraticCurveTo(o.x + o.w / 2 - 22, o.y + o.h - 44, o.x + o.w / 2 + flicker, o.y + o.h - 52);
-  ctx.quadraticCurveTo(o.x + o.w / 2 + 22, o.y + o.h - 40, o.x + o.w / 2 + 14, o.y + o.h - 16);
-  ctx.closePath();
-  ctx.fill();
-  // HOT! sign.
-  text(ctx, 'HOT!', o.x + o.w / 2, o.y + 18, 16, '#ffd97d');
+  if (cool) {
+    // Cool window: dim embers, a COOL! sign — run straight across.
+    ctx.fillStyle = '#5a4a55';
+    roundRect(ctx, o.x + 20, o.y + 42, o.w - 40, o.h - 54, 6);
+    ctx.fill();
+    ctx.fillStyle = '#7fd8ff';
+    ctx.beginPath();
+    ctx.arc(o.x + o.w / 2 - 14, o.y + o.h - 30, 5, 0, Math.PI * 2);
+    ctx.arc(o.x + o.w / 2 + 12, o.y + o.h - 40, 4, 0, Math.PI * 2);
+    ctx.fill();
+    text(ctx, 'COOL!', o.x + o.w / 2, o.y + 18, 16, '#7fd8ff');
+  } else {
+    // Fire in the door window.
+    const fire = ctx.createLinearGradient(0, o.y + 40, 0, o.y + o.h - 12);
+    fire.addColorStop(0, '#ffd97d');
+    fire.addColorStop(0.5, '#f4842f');
+    fire.addColorStop(1, '#c1272d');
+    ctx.fillStyle = fire;
+    roundRect(ctx, o.x + 20, o.y + 42, o.w - 40, o.h - 54, 6);
+    ctx.fill();
+    ctx.fillStyle = '#fff3d6';
+    ctx.beginPath();
+    ctx.moveTo(o.x + o.w / 2 - 14 + flicker, o.y + o.h - 16);
+    ctx.quadraticCurveTo(o.x + o.w / 2 - 22, o.y + o.h - 44, o.x + o.w / 2 + flicker, o.y + o.h - 52);
+    ctx.quadraticCurveTo(o.x + o.w / 2 + 22, o.y + o.h - 40, o.x + o.w / 2 + 14, o.y + o.h - 16);
+    ctx.closePath();
+    ctx.fill();
+    // HOT! sign.
+    text(ctx, 'HOT!', o.x + o.w / 2, o.y + 18, 16, '#ffd97d');
+  }
   // Danger stripes on the floor edge.
   for (let i = 0; i < 5; i++) {
     ctx.fillStyle = i % 2 ? '#f2b134' : '#c1272d';
@@ -926,6 +1090,10 @@ export function drawHud(ctx, g) {
   if (g.pickups) {
     text(ctx, `DECOY x${g.pickups.count} (C)`, 690, 44, 12, '#ffd97d', 'left');
   }
+  // Feather shield carried? Show it — one free hit in the pocket.
+  if (g.turkey.shield) {
+    text(ctx, 'SHIELD!', 690, 22, 12, '#7fd8ff', 'left');
+  }
 
   // Combo badge.
   if (g.combo >= 2) {
@@ -941,6 +1109,16 @@ export function drawHud(ctx, g) {
     roundRect(ctx, VIEW_W / 2 - 90, 62, 180, 26, 13);
     ctx.fill();
     text(ctx, 'HIDDEN IN THE HAY!', VIEW_W / 2, 76, 15, '#1a3a1a');
+  } else if (g.turkey.sliding) {
+    ctx.fillStyle = '#f2b134';
+    roundRect(ctx, VIEW_W / 2 - 100, 62, 200, 26, 13);
+    ctx.fill();
+    text(ctx, `GRAVY SLIDE! ${Math.ceil(g.turkey.slideT / 60)}s`, VIEW_W / 2, 76, 15, '#3b1f0e');
+  } else if (g.chef && g.chef.active && g.chef.state === 'windup') {
+    ctx.fillStyle = '#ff5a3c';
+    roundRect(ctx, VIEW_W / 2 - 130, 62, 260, 26, 13);
+    ctx.fill();
+    text(ctx, 'THE CHEF IS THROWING! JUMP!', VIEW_W / 2, 76, 15, '#fff3d6');
   } else if (g.dog && g.dog.active && g.dog.state === 'chase') {
     ctx.fillStyle = '#8a5a2b';
     roundRect(ctx, VIEW_W / 2 - 110, 62, 220, 26, 13);
@@ -985,6 +1163,8 @@ export function drawTitleScreen(ctx, g) {
   text(ctx, 'Thanksgiving is coming. Do NOT be dinner.', VIEW_W / 2, 208, 19, '#fff3d6');
   if (g.best > 0) {
     text(ctx, `★ BEST ESCAPE: ${g.best} ★`, VIEW_W / 2, 234, 17, '#ffd97d');
+  } else {
+    text(ctx, '★ NEW: THE CHEF BOSS · GRAVY SLIDE · 5 POWER-UPS ★', VIEW_W / 2, 234, 15, '#7fd8ff');
   }
 
   // Difficulty select: three buttons (click, or press 1 / 2 / 3).
@@ -1026,14 +1206,14 @@ export function drawTitleScreen(ctx, g) {
   // How-to panel: dark strip behind the control lines so they read over the
   // barn, the fences and the sunset — plus the new moves.
   ctx.fillStyle = 'rgba(26,15,8,0.6)';
-  roundRect(ctx, 150, 372, 660, 118, 14);
+  roundRect(ctx, 150, 368, 660, 140, 14);
   ctx.fill();
-  text(ctx, 'ARROWS / WASD — run     SPACE — jump     SHIFT — sprint', VIEW_W / 2, 392, 17, '#fff3d6');
-  text(ctx, 'X — DASH (burst + brief invincibility)     C — throw corn decoy', VIEW_W / 2, 418, 17, '#7fd8ff');
-  text(ctx, 'Hold DOWN in a haystack to hide — the dog can smell you up close!', VIEW_W / 2, 444, 17, '#fff3d6');
-  text(ctx, 'Golden corn pays +50 but your gobble is LOUD — the farmer hears it', VIEW_W / 2, 470, 17, '#ffd97d');
-  text(ctx, 'P — pause     M — mute', VIEW_W / 2, 500, 15, 'rgba(255,243,214,0.8)');
-  text(ctx, 'Escape all 4 stages — farmyard, barn, kitchen, dining room — to live!', VIEW_W / 2, 528, 17, '#ffd97d');
+  text(ctx, 'ARROWS / WASD — run     SPACE — jump     SHIFT — sprint', VIEW_W / 2, 388, 16, '#fff3d6');
+  text(ctx, 'X — DASH (burst + i-frames)     C — throw corn decoy', VIEW_W / 2, 410, 16, '#7fd8ff');
+  text(ctx, 'GRAVY = slippery speed slide     GOLDEN CORN +50 (but LOUD!)', VIEW_W / 2, 432, 16, '#f2b134');
+  text(ctx, 'Hold DOWN in a haystack to hide — the dog smells you up close', VIEW_W / 2, 454, 16, '#fff3d6');
+  text(ctx, 'Stage 4: BEWARE THE CHEF — dodge his cleavers, reach the window!', VIEW_W / 2, 476, 16, '#ff8a7a');
+  text(ctx, 'P — pause     M — mute     Escape all 4 stages to live!', VIEW_W / 2, 498, 15, 'rgba(255,243,214,0.8)');
 }
 
 // --- end screen: escaped or caught ---
@@ -1113,12 +1293,17 @@ export function drawScene(ctx, g) {
   for (const c of g.level.corns) if (!c.taken) drawCorn(ctx, c, g.time);
   for (const c of g.level.golden || []) if (!c.taken) drawGoldenCorn(ctx, c, g.time);
   for (const s of g.level.shields || []) if (!s.taken) drawShieldPickup(ctx, s, g.time);
+  for (const gv of g.level.gravy || []) if (!gv.taken) drawGravyPickup(ctx, gv, g.time);
   if (g.pickups) for (const d of g.pickups.decoys) drawDecoyCorn(ctx, d);
   for (const k of g.hazards.falling) drawFallingKnife(ctx, k);
   for (const p of g.hazards.plates || []) drawFallingPlate(ctx, p);
   drawSwingKnife(ctx, g.hazards.swing);
   drawFarmer(ctx, g.farmer, g.time);
   if (g.dog && g.dog.active) drawDog(ctx, g.dog, g.time);
+  if (g.chef && g.chef.active) {
+    drawChef(ctx, g.chef, g.time);
+    for (const k of g.chef.knives) drawChefKnife(ctx, k);
+  }
   drawTurkey(ctx, g.turkey, g.time);
   g.particles.draw(ctx, camX);
   ctx.restore();
@@ -1158,12 +1343,13 @@ export function drawScene(ctx, g) {
     outlineText(ctx, 'PAUSED', VIEW_W / 2, 170, 56, '#ffd97d');
     text(ctx, 'The turkey catches its breath.', VIEW_W / 2, 222, 20, '#fff3d6');
     ctx.fillStyle = 'rgba(26,15,8,0.6)';
-    roundRect(ctx, VIEW_W / 2 - 260, 260, 520, 130, 14);
+    roundRect(ctx, VIEW_W / 2 - 260, 260, 520, 150, 14);
     ctx.fill();
-    text(ctx, 'ARROWS / WASD — run     SPACE — jump     SHIFT — sprint', VIEW_W / 2, 288, 16, '#fff3d6');
-    text(ctx, 'X — dash     C — throw corn decoy     DOWN in hay — hide', VIEW_W / 2, 316, 16, '#fff3d6');
-    text(ctx, 'Golden corn pays +50 but it is LOUD — the farmer hears it', VIEW_W / 2, 344, 16, '#ffd97d');
-    text(ctx, 'P / Esc — resume     M — mute', VIEW_W / 2, 372, 16, '#fff3d6');
+    text(ctx, 'ARROWS / WASD — run     SPACE — jump     SHIFT — sprint', VIEW_W / 2, 284, 16, '#fff3d6');
+    text(ctx, 'X — dash     C — throw corn decoy     GRAVY = speed slide', VIEW_W / 2, 308, 16, '#fff3d6');
+    text(ctx, 'Golden corn pays +50 but it is LOUD — the farmer hears it', VIEW_W / 2, 332, 16, '#ffd97d');
+    text(ctx, 'Stage 4: dodge THE CHEF — jump his hurled cleavers!', VIEW_W / 2, 356, 16, '#ff8a7a');
+    text(ctx, 'P / Esc — resume     M — mute', VIEW_W / 2, 380, 16, '#fff3d6');
   }
   ctx.restore();
 }

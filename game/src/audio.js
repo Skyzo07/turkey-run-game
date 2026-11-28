@@ -124,7 +124,22 @@ export class SoundBank {
     setTimeout(() => this.tone(830, 0.16, 'triangle', 0.16, 500), 90);
   }
 
-  // Golden corn: a greedy little chime — loud on purpose.
+  // Gravy slide: a slippery speed boost, 8 seconds of outrunning everyone.
+  gravy() {
+    [660, 880, 1108, 1320].forEach((f, i) => {
+      setTimeout(() => this.tone(f, 0.1, 'triangle', 0.14, f * 1.3), i * 60);
+    });
+  }
+
+  // The Chef hurls a cleaver: a descending whistle.
+  chefThrow() {
+    this.tone(1200, 0.3, 'sawtooth', 0.12, 300);
+  }
+
+  // The Chef winds up: a low warning grumble.
+  chefWindup() {
+    this.tone(180, 0.3, 'square', 0.12, 120);
+  }
   golden() {
     [880, 1174, 1568].forEach((f, i) => {
       setTimeout(() => this.tone(f, 0.14, 'triangle', 0.18), i * 80);

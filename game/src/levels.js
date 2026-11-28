@@ -14,6 +14,7 @@ export function buildStage(index, seed) {
     corns: [],
     golden: [],
     shields: [],
+    gravy: [],
     haystacks: [],
     obstacles: [],
     pumpkins: [],
@@ -51,10 +52,30 @@ export function buildStage(index, seed) {
     });
   }
 
-  // Feather shield: one per stage from the barn on, mid-stage, worth the detour.
-  if (index >= 1) {
-    level.shields.push({
-      x: cfg.length * 0.6 + rng() * 120,
+  // A corn trail that teaches the route: five kernels leading to the gate.
+  for (let i = 0; i < 5; i++) {
+    level.corns.push({
+      x: cfg.length - 340 + i * 52,
+      y: GROUND_Y - 66,
+      taken: false,
+      bob: rng() * Math.PI * 2,
+    });
+  }
+
+  // Feather shield: one per stage from the very first — a free hit is a
+  // lesson, not a reward for surviving to the barn.
+  level.shields.push({
+    x: cfg.length * 0.6 + rng() * 120,
+    y: GROUND_Y - 66,
+    taken: false,
+    bob: rng() * Math.PI * 2,
+  });
+
+  // Gravy slide (power-up #5): two gravy boats per stage, right on the
+  // running line — grab one and you outrun every hunter for 8 seconds.
+  for (const f of [0.35, 0.72]) {
+    level.gravy.push({
+      x: cfg.length * f + rng() * 80,
       y: GROUND_Y - 66,
       taken: false,
       bob: rng() * Math.PI * 2,

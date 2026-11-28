@@ -4,25 +4,42 @@ export const VIEW_W = 960;
 export const VIEW_H = 600;
 export const GROUND_Y = 508;
 export const GRAVITY = 0.55;
-export const WALK_SPEED = 3.4;
-export const SPRINT_SPEED = 5.3;
+export const WALK_SPEED = 3.8;
+export const SPRINT_SPEED = 5.7;
 export const JUMP_VELOCITY = -11.8;
 export const MAX_LIVES = 3;
-export const STAMINA_MAX = 140;
-export const SPRINT_DRAIN = 0.7;
-export const STAMINA_REGEN = 0.85;
-export const JUMP_COST = 8;
+export const STAMINA_MAX = 180;
+export const SPRINT_DRAIN = 0.5;
+export const STAMINA_REGEN = 1.4;
+export const JUMP_COST = 5;
 // Dash: a burst of speed with i-frames, on a cooldown (distinct from sprint).
 export const DASH_SPEED = 11;
 export const DASH_ACTIVE_FRAMES = 12;
-export const DASH_COOLDOWN_FRAMES = 150;
-export const DASH_IFRAMES = 18;
+export const DASH_COOLDOWN_FRAMES = 120;
+export const DASH_IFRAMES = 24;
+// Gravy slide: a slippery speed boost — outruns every hunter, and the farm
+// dog gives up the chase entirely while you slide (too slippery to catch).
+export const GRAVY_SLIDE_FRAMES = 480;
+export const GRAVY_SPEED_MUL = 1.35;
+export const GRAVY_SCORE = 25;
+// The Chef (stage 4 boss): chases slowly, but winds up and HURLS cleavers
+// at the turkey — jump or dash through the throw, don't stand in its line.
+export const CHEF_PATROL_SPEED = 1.6;
+export const CHEF_CHASE_SPEED = 3.4;
+export const CHEF_SPOT_RANGE = 520;
+export const CHEF_CATCH_RANGE = 42;
+export const CHEF_THROW_EVERY_FRAMES = 170;
+export const CHEF_WINDUP_FRAMES = 45;
+export const CHEF_THROW_SPEED = 7;
+// A hit now costs less of the run: longer i-frames after a hit, and a
+// grace period after every stage transition (set in main.js via invuln).
+export const HIT_IFRAMES = 180;
 // Noise: sprinting, jumping, dashing and golden corn make sound; the farmer
 // hears loud turkeys and comes to investigate even without line of sight.
 export const NOISE_MAX = 100;
 export const NOISE_HEARD = 60;
 export const NOISE_ALARM = 100;
-export const NOISE_SPRINT_PER_FRAME = 0.9;
+export const NOISE_SPRINT_PER_FRAME = 0.6;
 export const NOISE_WALK_PER_FRAME = 0.08;
 export const NOISE_JUMP = 6;
 export const NOISE_DASH = 12;
@@ -31,10 +48,10 @@ export const NOISE_DECAY = 0.3;
 // The farm dog: faster than the farmer, but it cannot enter haystacks and it
 // will always abandon a chase for a thrown corn decoy.
 export const DOG_PATROL_SPEED = 2.6;
-export const DOG_CHASE_SPEED = 4.8;
-export const DOG_SPOT_RANGE = 340;
-export const DOG_CATCH_RANGE = 34;
-export const DOG_SMELL_RANGE = 120;
+export const DOG_CHASE_SPEED = 4.3;
+export const DOG_SPOT_RANGE = 300;
+export const DOG_CATCH_RANGE = 30;
+export const DOG_SMELL_RANGE = 90;
 export const GOLDEN_CORN_SCORE = 50;
 export const DECOY_START = 3;
 export const DECOY_MAX = 5;
@@ -59,12 +76,14 @@ export const CORN_SCORE = 10;
 export const COMBO_WINDOW_FRAMES = 210;
 export const COMBO_BONUS_EVERY = 5;
 export const COMBO_BONUS = 25;
-export const STAGE_CLEAR_BONUS = 500;
+export const STAGE_CLEAR_BONUS = 750;
+export const FLAWLESS_STAGE_BONUS = 100;
 export const ESCAPE_BONUS = 1000;
-export const SPOT_RANGE = 430;
-export const CHASE_LOSE_RANGE = 650;
-export const CATCH_RANGE = 36;
-export const HIDE_HOLD_FRAMES = 18;
+export const NEAR_MISS_BONUS = 40;
+export const SPOT_RANGE = 380;
+export const CHASE_LOSE_RANGE = 520;
+export const CATCH_RANGE = 30;
+export const HIDE_HOLD_FRAMES = 6;
 
 // Autumn palette — oranges, browns, golds, cream.
 export const PALETTE = {
@@ -90,18 +109,19 @@ export const STAGES = [
   {
     name: 'THE FARMYARD',
     sub: 'Stage 1 of 4 — outrun the farmer',
-    length: 3600,
-    farmerPatrol: 1.7,
-    farmerChase: 4.35,
+    length: 3200,
+    farmerPatrol: 1.4,
+    farmerChase: 3.9,
     fallingKnives: false,
     knifeEveryFrames: 9999,
     fallingPlates: false,
     plateEveryFrames: 9999,
     ovenCount: 0,
     swingKnife: false,
+    chef: false,
     dog: true,
     crates: 4,
-    haystacks: 2,
+    haystacks: 3,
     sky: ['#f9c784', '#f4845f', '#e36414'],
     wall: null,
     floor: '#8a5a2b',
@@ -109,15 +129,16 @@ export const STAGES = [
   {
     name: 'THE BARN',
     sub: 'Stage 2 of 4 — knives rain from the loft',
-    length: 4200,
-    farmerPatrol: 2.0,
-    farmerChase: 4.8,
+    length: 3800,
+    farmerPatrol: 1.7,
+    farmerChase: 4.3,
     fallingKnives: true,
-    knifeEveryFrames: 150,
+    knifeEveryFrames: 170,
     fallingPlates: false,
     plateEveryFrames: 9999,
     ovenCount: 0,
     swingKnife: false,
+    chef: false,
     dog: true,
     crates: 6,
     haystacks: 3,
@@ -128,15 +149,16 @@ export const STAGES = [
   {
     name: 'THE KITCHEN',
     sub: 'Stage 3 of 4 — past the oven, out the back door',
-    length: 4800,
-    farmerPatrol: 2.3,
-    farmerChase: 5.0,
+    length: 4400,
+    farmerPatrol: 2.0,
+    farmerChase: 4.5,
     fallingKnives: true,
-    knifeEveryFrames: 105,
+    knifeEveryFrames: 150,
     fallingPlates: false,
     plateEveryFrames: 9999,
     ovenCount: 2,
     swingKnife: true,
+    chef: false,
     dog: false,
     crates: 5,
     haystacks: 1,
@@ -147,15 +169,16 @@ export const STAGES = [
   {
     name: 'THE DINING ROOM',
     sub: 'Stage 4 of 4 — the table is set. YOU are the main course. RUN!',
-    length: 4800,
-    farmerPatrol: 2.5,
-    farmerChase: 5.2,
+    length: 4400,
+    farmerPatrol: 2.2,
+    farmerChase: 4.7,
     fallingKnives: false,
     knifeEveryFrames: 9999,
     fallingPlates: true,
-    plateEveryFrames: 120,
+    plateEveryFrames: 150,
     ovenCount: 0,
     swingKnife: true,
+    chef: true,
     dog: true,
     crates: 5,
     haystacks: 1,
