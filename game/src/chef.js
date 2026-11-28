@@ -139,9 +139,13 @@ export class Chef {
         // v5: GREETING THROW — the first time he spots the turkey inside
         // his zone (his timer is long spent by the time the turkey walks
         // in) he winds up and hurls one immediately, THEN gives chase.
-        // Without this the turkey only ever met one throw per visit: a
-        // sprinting turkey outruns the chase before the second throw
-        // cycle (150 + 60 frames) comes round.
+        // v6: his spot range is 800 px now, so the greeting fires while
+        // the turkey is still far out — and the chase throw cycle
+        // (120 + 60 frames) now comes round BEFORE most sprinters reach
+        // the Freedom Window, so most visits meet a second cleaver too.
+        // (Measured limit: the fastest dash-heavy crossing can still
+        // clear the 800 px release range before the second wind-up
+        // releases, and then it meets just the one.)
         if (this.throwTimer <= 0) {
           this.state = 'windup';
           this.windupT = CHEF_WINDUP_FRAMES;

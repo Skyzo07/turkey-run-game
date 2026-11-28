@@ -22,17 +22,32 @@ export const DASH_IFRAMES = 24;
 export const GRAVY_SLIDE_FRAMES = 480;
 export const GRAVY_SPEED_MUL = 1.35;
 export const GRAVY_SCORE = 25;
-// v5: the Chef is a real encounter now — he throws more often, and at
-// 4.0 he is FASTER than a walking turkey (3.8) but slower than a sprint
-// (5.7): you can no longer just walk away from him — sprint, dash, or
-// hide in the hay. Every cleaver you dodge pays +150. Longer wind-up
-// kept (60 frames), throws still slow (6 px/frame) and aimed — a careful
-// player wins the fight; a careless one meets the cleaver.
+// v6: the Chef is much harder to slip past even for a perfect sprint —
+// he spots the turkey from 800 px out (was 520), so his greeting throw
+// fires while the turkey is still ~800 px away and his chase throws keep
+// coming while the turkey crosses his table: most visits now meet TWO
+// cleavers (greeting + one chase throw) instead of sometimes just one.
+// Honest limit (measured): the fastest dash-heavy crossing can still
+// slip past on one throw — the turkey outruns the 800 px release range
+// before the second wind-up releases. The fight stays fair: wind-up
+// 60 frames, visible telegraph, throws still slow (6 px/frame) and
+// aimed, chase 4.0 still slower than a sprint (5.7), and the chase
+// still breaks at spot range + 120 once you pull clear.
 export const CHEF_PATROL_SPEED = 1.6;
 export const CHEF_CHASE_SPEED = 4.0;
-export const CHEF_SPOT_RANGE = 520;
+export const CHEF_SPOT_RANGE = 800;
 export const CHEF_CATCH_RANGE = 36;
-export const CHEF_THROW_EVERY_FRAMES = 150;
+// v6 (step 2): the chase throw comes sooner — every 120 frames (was
+// 150), so the second cleaver is in the air 180 frames after the
+// greeting throw instead of 210. A dash-heavy turkey crosses the Chef's
+// zone in ~200–300 frames, so at 150 the second throw only just missed
+// the fastest crossings; at 120 it lands inside them. The fight stays
+// fair: wind-up still 60 frames, throws still 6 px/frame and aimed,
+// dodge windows unchanged — there are simply more of them to dodge.
+// Measured: the throw average stayed 1.6/visit (same as range-only) —
+// the 800 px release range, not the interval, is now the binding
+// constraint; see v6-measure-v6.md §2.
+export const CHEF_THROW_EVERY_FRAMES = 120;
 export const CHEF_WINDUP_FRAMES = 60;
 export const CHEF_THROW_SPEED = 6;
 export const CHEF_DODGE_BONUS = 150;
