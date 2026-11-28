@@ -383,10 +383,13 @@ export function drawGravyPickup(ctx, gv, time) {
 // --- THE CHEF: tall white toque, red neckerchief, white apron, cleaver ---
 export function drawChef(ctx, c, time) {
   const winding = c.state === 'windup';
+  const stunned = c.state === 'stunned';
   const walking = c.state === 'chase' || c.state === 'patrol';
   const bob = walking ? Math.abs(Math.sin(c.animT * 0.25)) * 3 : 0;
   ctx.save();
-  ctx.translate(c.x, c.y - bob);
+  // v8: outwitted — slumped down and tipped sideways, toque gone.
+  ctx.translate(c.x, c.y - bob + (stunned ? 12 : 0));
+  if (stunned) ctx.rotate(-0.28);
   ctx.scale(c.dir, 1);
   // Legs (checked trousers).
   const step = walking ? Math.sin(c.animT * 0.25) * 8 : 0;
@@ -405,8 +408,9 @@ export function drawChef(ctx, c, time) {
   ctx.fillRect(-16, -30, 32, 56);
   ctx.fillStyle = '#c1272d';
   ctx.fillRect(-20, -30, 40, 8);
-  // Arms — the cleaver arm raises high during the wind-up.
-  const armUp = winding ? -1 : 0.4;
+  // Arms — the cleaver arm raises high during the wind-up; both arms
+  // flail up when he trips (v8).
+  const armUp = winding || stunned ? -1 : 0.4;
   ctx.strokeStyle = '#fff3d6';
   ctx.lineWidth = 7;
   ctx.beginPath();
@@ -417,24 +421,27 @@ export function drawChef(ctx, c, time) {
   ctx.moveTo(14, -22);
   ctx.lineTo(14 + 16 * armUp, -22 - 26 * (winding ? 1 : 0.2));
   ctx.stroke();
-  // The cleaver in his raised hand.
-  const hx = 14 + 16 * armUp;
-  const hy = -22 - 26 * (winding ? 1 : 0.2);
-  ctx.save();
-  ctx.translate(hx, hy);
-  ctx.rotate(winding ? -0.5 : 0.5);
-  ctx.fillStyle = '#cfd6dd';
-  ctx.fillRect(-4, -26, 12, 22);
-  ctx.beginPath();
-  ctx.moveTo(-4, -4);
-  ctx.lineTo(8, -4);
-  ctx.lineTo(4, 6);
-  ctx.lineTo(-4, 6);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = '#3b1f0e';
-  ctx.fillRect(-4, -32, 12, 7);
-  ctx.restore();
+  // The cleaver in his raised hand — dropped when he trips (v8: a
+  // dazed Chef holds no cleaver).
+  if (!stunned) {
+    const hx = 14 + 16 * armUp;
+    const hy = -22 - 26 * (winding ? 1 : 0.2);
+    ctx.save();
+    ctx.translate(hx, hy);
+    ctx.rotate(winding ? -0.5 : 0.5);
+    ctx.fillStyle = '#cfd6dd';
+    ctx.fillRect(-4, -26, 12, 22);
+    ctx.beginPath();
+    ctx.moveTo(-4, -4);
+    ctx.lineTo(8, -4);
+    ctx.lineTo(4, 6);
+    ctx.lineTo(-4, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#3b1f0e';
+    ctx.fillRect(-4, -32, 12, 7);
+    ctx.restore();
+  }
   // Head + big white toque + red neckerchief.
   ctx.fillStyle = '#e8b88a';
   ctx.beginPath();
@@ -456,19 +463,29 @@ export function drawChef(ctx, c, time) {
   ctx.moveTo(12, -38);
   ctx.quadraticCurveTo(16, -34, 20, -38);
   ctx.stroke();
-  // The toque.
-  ctx.fillStyle = '#fff3d6';
-  ctx.beginPath();
-  ctx.ellipse(0, -58, 20, 12, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.ellipse(-10, -64, 10, 10, 0, 0, Math.PI * 2);
-  ctx.ellipse(10, -64, 10, 10, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#e8dcc0';
-  ctx.fillRect(-16, -52, 32, 6);
+  // The toque — gone when he trips (v8: it is tumbling through the air
+  // as a particle instead, see particles.spawnToque).
+  if (!stunned) {
+    ctx.fillStyle = '#fff3d6';
+    ctx.beginPath();
+    ctx.ellipse(0, -58, 20, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(-10, -64, 10, 10, 0, 0, Math.PI * 2);
+    ctx.ellipse(10, -64, 10, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#e8dcc0';
+    ctx.fillRect(-16, -52, 32, 6);
+  }
   ctx.restore();
-  if (c.exclaimT > 0) {
+  if (stunned) {
+    // v8: dazed — three gold stars circling his bare head, DAZED! above.
+    for (let i = 0; i < 3; i++) {
+      const a = time * 0.09 + (i * Math.PI * 2) / 3;
+      outlineText(ctx, '★', c.x + Math.cos(a) * 30, c.y - 72 + Math.sin(a) * 10, 20, '#ffd97d');
+    }
+    outlineText(ctx, 'DAZED!', c.x, c.y - 106, 20, '#ffd97d');
+  } else if (c.exclaimT > 0) {
     outlineText(ctx, winding ? '!' : '!', c.x, c.y - 96, winding ? 52 : 40, winding ? '#ff5a3c' : '#ffd97d');
   } else if (c.state === 'chase') {
     outlineText(ctx, 'GRR!', c.x, c.y - 92, 22, '#ff8a7a');
@@ -1164,7 +1181,7 @@ export function drawTitleScreen(ctx, g) {
   if (g.best > 0) {
     text(ctx, `★ BEST ESCAPE: ${g.best} ★`, VIEW_W / 2, 234, 17, '#ffd97d');
   } else {
-    text(ctx, '★ NEW: THE CHEF FIGHTS BACK · DODGE A CLEAVER +150 ★', VIEW_W / 2, 234, 15, '#7fd8ff');
+    text(ctx, '★ NEW: OUTWIT THE CHEF — DODGE 2 CLEAVERS, HE TRIPS! +500 ★', VIEW_W / 2, 234, 15, '#7fd8ff');
   }
 
   // Difficulty select: three buttons (click, or press 1 / 2 / 3).
@@ -1212,7 +1229,7 @@ export function drawTitleScreen(ctx, g) {
   text(ctx, 'X — DASH (burst + i-frames)     C — throw corn decoy', VIEW_W / 2, 410, 16, '#7fd8ff');
   text(ctx, 'GRAVY = slippery speed slide     GOLDEN CORN +50 (but LOUD!)', VIEW_W / 2, 432, 16, '#f2b134');
   text(ctx, 'Hold DOWN in a haystack to hide — the dog smells you up close', VIEW_W / 2, 454, 16, '#fff3d6');
-  text(ctx, 'Stage 4: THE CHEF throws more — dodge for +150, hide in the hay!', VIEW_W / 2, 476, 16, '#ff8a7a');
+  text(ctx, 'Stage 4: dodge 2 of THE CHEF\u2019s cleavers and he TRIPS — CHEF OUTWITTED! +500', VIEW_W / 2, 476, 16, '#ff8a7a');
   text(ctx, 'P — pause     M — mute     Escape all 4 stages to live!', VIEW_W / 2, 498, 15, 'rgba(255,243,214,0.8)');
 }
 
@@ -1348,7 +1365,7 @@ export function drawScene(ctx, g) {
     text(ctx, 'ARROWS / WASD — run     SPACE — jump     SHIFT — sprint', VIEW_W / 2, 284, 16, '#fff3d6');
     text(ctx, 'X — dash     C — throw corn decoy     GRAVY = speed slide', VIEW_W / 2, 308, 16, '#fff3d6');
     text(ctx, 'Golden corn pays +50 but it is LOUD — the farmer hears it', VIEW_W / 2, 332, 16, '#ffd97d');
-    text(ctx, 'Stage 4: dodge THE CHEF — jump his hurled cleavers!', VIEW_W / 2, 356, 16, '#ff8a7a');
+    text(ctx, 'Stage 4: dodge 2 of THE CHEF\u2019s cleavers and he TRIPS — OUTWITTED! +500', VIEW_W / 2, 356, 16, '#ff8a7a');
     text(ctx, 'P / Esc — resume     M — mute', VIEW_W / 2, 380, 16, '#fff3d6');
   }
   ctx.restore();

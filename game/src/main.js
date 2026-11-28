@@ -3,6 +3,7 @@
 import {
   CATCH_RANGE,
   CHEF_DODGE_BONUS,
+  CHEF_OUTWITTED_BONUS,
   COMBO_BONUS,
   COMBO_BONUS_EVERY,
   COMBO_WINDOW_FRAMES,
@@ -441,6 +442,22 @@ function updatePlay() {
     G.chefDodgesSeen = chef.dodges;
     G.score += Math.round(CHEF_DODGE_BONUS * n * G.scoreMult);
     setBanner(`CHEF DODGED! +${CHEF_DODGE_BONUS * n}`, 'That cleaver missed — the Chef is furious!', '#7fd8ff');
+    // v8: CHEF OUTWITTED! Two dodged cleavers in one stage-4 visit and
+    // the Chef trips over his own feet — stunned ~1.7 s, toque in the
+    // air, +500, once per visit. The stun only ever helps the turkey
+    // (no throws, no catch while it lasts), and the counter resets with
+    // the visit (chef.dodges resets in loadStage), so a fresh visit is
+    // a fresh chance to outwit him. This replaces the dodge banner in
+    // the same frame: the outwit IS the headline.
+    if (chef.dodges >= 2 && chef.trip()) {
+      G.score += Math.round(CHEF_OUTWITTED_BONUS * G.scoreMult);
+      G.chefOutwittedTotal = (G.chefOutwittedTotal || 0) + 1;
+      particles.spawnToque(chef.x, chef.y - 60);
+      particles.spawnSparkle(chef.x, chef.y - 40, 16);
+      particles.spawnFeathers(chef.x, chef.y - 30, 10);
+      sounds.gobble();
+      setBanner(`CHEF OUTWITTED! +${CHEF_OUTWITTED_BONUS}`, 'Two cleavers dodged — he tripped over his own feet!', '#7bc96f');
+    }
   }
 
   // Hazards: oven + knives + plates.
@@ -728,14 +745,18 @@ function applyShot() {
     G.banner = null;
     G.noVignette = true;
     turkey.invuln = 0;
-    // THE CHEF, mid-windup, cleaver raised — the finale's money shot: the
-    // boss, the chandelier blade, falling plates, the shielded turkey.
+    // v8: THE CHEF, OUTWITTED — tripped over his own feet after two
+    // dodged cleavers: dazed on the floor, toque in the air, stars
+    // circling, the +500 banner up. The finale's money shot is now the
+    // boss-beaten moment, not just the wind-up.
     chef.active = true;
     chef.x = 700;
     chef.y = GROUND_Y - 52;
-    chef.state = 'windup';
-    chef.windupT = 30;
-    chef.exclaimT = 40;
+    chef.state = 'stunned';
+    chef.stunT = 80;
+    chef.outwitted = true;
+    chef.outwittedCount = 1;
+    chef.exclaimT = 0;
     chef.dir = -1;
     chef.knives.push({ x: 600, y: 360, vx: -7, rot: 0.5, vr: 0.35, life: 200 });
     if (G.level.gravy[0]) { G.level.gravy[0].x = 620; G.level.gravy[0].y = GROUND_Y - 66; }
@@ -750,6 +771,11 @@ function applyShot() {
     G.hazards.plates.push({ x: 700, y: 100, vy: 2, rot: 0.4, vr: 0.12, warn: 0, stuck: 0 });
     G.hazards.plates.push({ x: 300, y: 60, vy: 1, rot: -0.3, vr: 0.12, warn: 0, stuck: 0 });
     particles.spawnSparkle(620, 380, 8);
+    // v8: the outwit moment, frozen mid-beat — toque tumbling off the
+    // dazed Chef, banner up.
+    particles.spawnToque(chef.x + 46, chef.y - 90);
+    particles.spawnSparkle(chef.x, chef.y - 60, 10);
+    setBanner('CHEF OUTWITTED! +500', 'Two cleavers dodged — he tripped over his own feet!', '#7bc96f');
   } else if (shot === 'end') {
     startGame();
     loadStage(3);
@@ -787,6 +813,8 @@ window.GOBBLE = {
       chefX: Math.round(chef.x),
       chefThrows: chef.throws,
       chefDodges: chef.dodges,
+      chefOutwitted: chef.outwittedCount,
+      chefStunned: chef.state === 'stunned',
       sliding: turkey.sliding,
       slideT: turkey.slideT,
       gravyLeft: G.level.gravy ? G.level.gravy.filter((g) => !g.taken).length : 0,

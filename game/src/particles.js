@@ -86,6 +86,22 @@ export class Particles {
     });
   }
 
+  // v8: the Chef's white toque, knocked clean off when he trips.
+  spawnToque(x, y) {
+    this.list.push({
+      kind: 'toque',
+      x,
+      y,
+      vx: 1 + Math.random() * 2,
+      vy: -6 - Math.random() * 2,
+      life: 110,
+      size: 18,
+      color: '#fff3d6',
+      rot: 0,
+      vr: 0.3,
+    });
+  }
+
   spawnLeaves(x, y, n) {
     const colors = ['#d95d39', '#f2b134', '#e36414', '#c1272d'];
     for (let i = 0; i < n; i++) {
@@ -134,6 +150,17 @@ export class Particles {
         ctx.beginPath();
         ctx.ellipse(0, -p.size * 0.2, p.size * 0.5, p.size * 0.3, 0, 0, Math.PI * 2);
         ctx.fill();
+      } else if (p.kind === 'toque') {
+        // v8: the Chef's tall white toque, tumbling through the air.
+        ctx.beginPath();
+        ctx.ellipse(0, 0, p.size, p.size * 0.6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(-p.size * 0.5, -p.size * 0.4, p.size * 0.45, p.size * 0.45, 0, 0, Math.PI * 2);
+        ctx.ellipse(p.size * 0.5, -p.size * 0.4, p.size * 0.45, p.size * 0.45, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#e8dcc0';
+        ctx.fillRect(-p.size * 0.8, -p.size * 0.1, p.size * 1.6, p.size * 0.3);
       } else if (p.kind === 'feather' || p.kind === 'leaf') {
         ctx.beginPath();
         ctx.ellipse(0, 0, p.size, p.size * 0.55, 0, 0, Math.PI * 2);

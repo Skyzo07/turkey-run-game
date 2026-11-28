@@ -51,6 +51,17 @@ export const CHEF_THROW_EVERY_FRAMES = 120;
 export const CHEF_WINDUP_FRAMES = 60;
 export const CHEF_THROW_SPEED = 6;
 export const CHEF_DODGE_BONUS = 150;
+// v8: the Chef can be OUTWITTED. Dodge 2 cleavers in a single stage-4
+// visit and he trips over his own feet: stunned ~100 frames (about
+// 1.7 s at 60 fps — he stops moving and throwing entirely, his toque
+// flies off, stars circle his head), a big banner, and +500. The stun
+// only ever helps the turkey: no throws, no catch, while it lasts, and
+// the counter resets every time the dining room is entered, so each
+// visit is a fresh chance to outwit him. A third blade is still not
+// chased — the payoff rewards the two dodges that already happen
+// (v7: 2 dodges in 3 of 5 smart visits), it never punishes normal play.
+export const CHEF_STUN_FRAMES = 100;
+export const CHEF_OUTWITTED_BONUS = 500;
 // v5: stage 4 is survivable on purpose — a longer grace at the dining-room
 // gate (5 s) and longer i-frames after a hit there (4 s vs 3 s elsewhere),
 // so one cleaver or plate does not end a good run.

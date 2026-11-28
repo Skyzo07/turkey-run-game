@@ -3,15 +3,19 @@
 // patrols the long table, chases at a walk the turkey can outrun, and every
 // few seconds he winds up (cleaver raised, "!" over his toque) and HURLS a
 // cleaver at the turkey's position. Jump or dash and the blade sails past
-// underneath you; stand still and it is dinner time. He cannot be beaten —
-// only dodged, outrun, and left behind at the Freedom Window. He never
-// throws at a turkey hidden in a haystack (he can't see it), and a gravy
-// slide outruns his throws outright.
+// underneath you; stand still and it is dinner time. He CAN be beaten —
+// once, per visit, by wit: dodge TWO of his cleavers in a single stage-4
+// visit and he trips over his own feet, stunned ~1.7 s with his toque in
+// the air and stars round his head (CHEF OUTWITTED! +500), throwing
+// nothing while he sits there dazed. He never throws at a turkey hidden
+// in a haystack (he can't see it), and a gravy slide outruns his throws
+// outright.
 import {
   CHEF_CATCH_RANGE,
   CHEF_CHASE_SPEED,
   CHEF_PATROL_SPEED,
   CHEF_SPOT_RANGE,
+  CHEF_STUN_FRAMES,
   CHEF_THROW_EVERY_FRAMES,
   CHEF_THROW_SPEED,
   CHEF_WINDUP_FRAMES,
@@ -33,6 +37,12 @@ export class Chef {
     this.knives = [];
     this.throws = 0;
     this.dodges = 0;
+    // v8: the outwit state. `outwitted` is once per stage-4 visit (reset
+    // with everything else in reset()); `outwittedCount` is the run
+    // total, for the debug handle. `stunT` counts the stun down.
+    this.stunT = 0;
+    this.outwitted = false;
+    this.outwittedCount = 0;
   }
 
   reset(x, farmerMul) {
@@ -51,8 +61,29 @@ export class Chef {
     this.knives = [];
     this.throws = 0;
     this.dodges = 0;
+    this.stunT = 0;
+    this.outwitted = false;
+    this.outwittedCount = 0;
     this.patrolSpeed = CHEF_PATROL_SPEED * (farmerMul || 1);
     this.chaseSpeed = CHEF_CHASE_SPEED * (farmerMul || 1);
+  }
+
+  // v8: CHEF OUTWITTED! The caller (main.js) trips him the moment the
+  // turkey's second dodge of the visit lands. He sits down dazed for
+  // CHEF_STUN_FRAMES: no moving, no winding up, no throwing, no
+  // catching — a thrown cleaver already in the air keeps flying, so
+  // nothing already dodged is undone. Returns false if he is already
+  // stunned or already outwitted this visit, so the +500 can only ever
+  // pay once per visit. A mid-wind-up trip cancels the wind-up.
+  trip() {
+    if (this.state === 'stunned' || this.outwitted) return false;
+    this.outwitted = true;
+    this.outwittedCount += 1;
+    this.state = 'stunned';
+    this.stunT = CHEF_STUN_FRAMES;
+    this.windupT = 0;
+    this.exclaimT = 0;
+    return true;
   }
 
   canSee(turkey) {
@@ -96,7 +127,18 @@ export class Chef {
     }
     this.knives = this.knives.filter((k) => k.life > 0 && k.x > 0 && k.x < level.length);
 
-    if (this.state === 'windup') {
+    if (this.state === 'stunned') {
+      // v8: OUTWITTED — he sits there dazed, toque gone, stars circling.
+      // He does not move, wind up, throw, or catch while the stun runs;
+      // a cleaver already in the air keeps flying (handled above). When
+      // the stun ends he shakes it off back to patrol with a breather
+      // timer, and the turkey is long gone toward the window.
+      this.stunT -= 1;
+      if (this.stunT <= 0) {
+        this.state = 'patrol';
+        this.throwTimer = 90;
+      }
+    } else if (this.state === 'windup') {
       // Cleaver raised, shouting — the throw is coming, get moving.
       this.windupT -= 1;
       this.dir = Math.sign(dx) || 1;
