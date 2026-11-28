@@ -101,11 +101,20 @@ export class Chef {
       this.windupT -= 1;
       this.dir = Math.sign(dx) || 1;
       if (this.windupT <= 0) {
-        // v5: he only throws at a turkey he can actually see — a turkey
-        // that slipped into a haystack mid-windup is safe, and the throw
-        // is not wasted on thin air. (v4 threw anyway: the windup always
-        // released, hidden or not.)
-        if (!this.canSee(turkey)) {
+        // v7: the release distinguishes HIDDEN from merely FAR. The v5
+        // fix's intent was "never throw at a turkey hidden in a
+        // haystack" — but canSee() also returns false past the 800 px
+        // spot range, so a dash-heavy turkey that cleared 800 px during
+        // the 60-frame wind-up cancelled the second throw (v6: fastest
+        // crossings met exactly one blade; the release range, not the
+        // throw interval, was the binding constraint). A far-but-visible
+        // turkey now gets the blade: it is aimed, it flies at 6 px/f
+        // with a 300-frame life, and it is dodgeable by jump/dash — the
+        // same fairness as the greeting throw. The geometry bounds it:
+        // a wind-up only starts inside 920 px (chase-break), so at
+        // release the turkey is at most ~1260 px out, inside the
+        // blade's 1800 px reach. Hidden mid-wind-up still cancels.
+        if (turkey.hidden) {
           this.state = 'patrol';
           this.throwTimer = 90;
         } else {
@@ -143,9 +152,10 @@ export class Chef {
         // the turkey is still far out — and the chase throw cycle
         // (120 + 60 frames) now comes round BEFORE most sprinters reach
         // the Freedom Window, so most visits meet a second cleaver too.
-        // (Measured limit: the fastest dash-heavy crossing can still
-        // clear the 800 px release range before the second wind-up
-        // releases, and then it meets just the one.)
+        // v7: the release no longer cancels on range alone (see the
+        // wind-up release above), so even the fastest dash-heavy
+        // crossing now meets the second blade — far but visible is
+        // still a throw, only hidden cancels.
         if (this.throwTimer <= 0) {
           this.state = 'windup';
           this.windupT = CHEF_WINDUP_FRAMES;
