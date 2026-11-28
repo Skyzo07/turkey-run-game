@@ -8,11 +8,13 @@ Thanksgiving is coming, and you are the turkey. Sprint across the farmyard, slip
 
 A complete 2D canvas game, played offline in a desktop browser from its own files: title screen with difficulty select, a run with a HUD (score, distance, lives, stage, stamina, combo, noise, dash, decoys, shield, gravy slide), and an end screen for CAUGHT or ESCAPED with a restart — plus Thanksgiving Eve nights that run it back harder for bigger scores. All art is drawn in code, all sound is WebAudio — no network requests, no assets to download.
 
-## v3 — the finale you can actually win
+## v4 — the finale you can actually win (and prove it)
 
-v3 rebuilds the escape around one goal: a decent player (and a determined turkey) can *finish* it. The stage-1 farmer is gentler and slower to chase, stamina lasts longer and comes back faster, feather shields are there from stage 1, every stage transition grants a grace period, hits grant longer invincibility, and a last-life shield appears when you are down to one heart. The kitchen telegraphs its danger: falling knives and plates warn twice as long, the swinging blade is slower, and every oven cycles HOT / COOL — cross in the cool window. Combos now survive a stage clear, and every stage clear breaks its score down (corn + run + bonus, +100 flawless).
+v4 closes the escape gap v3 left open: no autopilot run had ever reached the dining room, and the Chef had never been fought in live play. The exact killers are fixed, and the escape is now proven in a live play-through — a full course run that cleared all four stages, dodged a hurled cleaver from the Chef, and reached the YOU ESCAPED! screen with 5,644 points (best combo x21).
 
-And the dining room finally has its boss: **THE CHEF** — tall toque, twirled moustache, hurled cleavers. He patrols the long table, chases at a walk you can outrun, and winds up with a shout before every throw. Jump or dash and the blade sails past. The fifth power-up, the **GRAVY SLIDE**, is the answer to all of it: 8 seconds of slippery speed no hunter can match, and the farm dog gives up the chase entirely while you slide.
+And the dining room finally has its boss: **THE CHEF** — tall toque, twirled moustache, hurled cleavers. He patrols the long table, chases at a walk you can outrun, and winds up with a shout before every throw. His cleavers are aimed at your height, so a grounded turkey must jump or dash through the throw — stand still and it is dinner time. The fifth power-up, the **GRAVY SLIDE**, is the answer to all of it: 8 seconds of slippery speed no hunter can match, and the farm dog gives up the chase entirely while you slide.
+
+What v4 changed under the hood: a chase ends after 400 px of daylight instead of 520 (the old number outlasted a full stamina bar, so a chase was a death sentence), the farmer is slower in the kitchen and dining room and takes longer to go from spotting you to chasing, coming out of a haystack grants 2.5 seconds of cover instead of 1, and falling knives and plates warn for a full second and fall fast enough that a steadily running turkey is never under one when it lands — the rain punishes stopping, not running.
 
 ## Controls
 

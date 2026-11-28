@@ -767,7 +767,15 @@ window.GOBBLE = {
       gravyLeft: G.level.gravy ? G.level.gravy.filter((g) => !g.taken).length : 0,
       powerups: ['dash', 'decoy', 'golden corn', 'feather shield', 'gravy slide'],
       turkeyX: Math.round(turkey.x),
+      turkeyY: Math.round(turkey.y),
       turkeyHidden: turkey.hidden,
+      hiddenT: turkey.hiddenT,
+      invuln: turkey.invuln,
+      // v4: hazard positions for the smart escape probe — a falling blade
+      // or plate directly overhead is dodgeable only if you can see it.
+      knives: hazards.falling.map((k) => ({ x: Math.round(k.x), y: Math.round(k.y), warn: k.warn, stuck: k.stuck })),
+      plates: hazards.plates.map((p) => ({ x: Math.round(p.x), y: Math.round(p.y), warn: p.warn, stuck: p.stuck })),
+      chefKnives: chef.knives.map((k) => ({ x: Math.round(k.x), vx: k.vx })),
       stamina: Math.round(turkey.stamina),
       dashReady: dash.ready,
       dashCooldown: dash.cooldown,
@@ -780,7 +788,7 @@ window.GOBBLE = {
       paused: G.paused,
       haystacks: G.level.haystacks.map((h) => ({ x: h.x, w: h.w })),
       crates: G.level.obstacles.map((c) => ({ x: c.x, w: c.w })),
-      ovens: hazards.ovens.map((o) => ({ x: o.x, w: o.w })),
+      ovens: hazards.ovens.map((o) => ({ x: o.x, w: o.w, hot: o.hot })),
       gateX: G.level.gateX,
     };
   },

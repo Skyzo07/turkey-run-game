@@ -9,8 +9,8 @@ export const SPRINT_SPEED = 5.7;
 export const JUMP_VELOCITY = -11.8;
 export const MAX_LIVES = 3;
 export const STAMINA_MAX = 180;
-export const SPRINT_DRAIN = 0.5;
-export const STAMINA_REGEN = 1.4;
+export const SPRINT_DRAIN = 0.45;
+export const STAMINA_REGEN = 1.6;
 export const JUMP_COST = 5;
 // Dash: a burst of speed with i-frames, on a cooldown (distinct from sprint).
 export const DASH_SPEED = 11;
@@ -22,15 +22,18 @@ export const DASH_IFRAMES = 24;
 export const GRAVY_SLIDE_FRAMES = 480;
 export const GRAVY_SPEED_MUL = 1.35;
 export const GRAVY_SCORE = 25;
-// The Chef (stage 4 boss): chases slowly, but winds up and HURLS cleavers
-// at the turkey — jump or dash through the throw, don't stand in its line.
+// v4: the Chef's cleavers are now AIMED — they fly at the turkey's height
+// when thrown, so a grounded turkey MUST jump or dash through the throw
+// (before, they sailed over a grounded turkey's head and only punished
+// jumpers). Longer wind-up, slower throws, fewer of them: a real fight
+// a careful player can win, not decoration and not a wall.
 export const CHEF_PATROL_SPEED = 1.6;
-export const CHEF_CHASE_SPEED = 3.4;
+export const CHEF_CHASE_SPEED = 3.0;
 export const CHEF_SPOT_RANGE = 520;
-export const CHEF_CATCH_RANGE = 42;
-export const CHEF_THROW_EVERY_FRAMES = 170;
-export const CHEF_WINDUP_FRAMES = 45;
-export const CHEF_THROW_SPEED = 7;
+export const CHEF_CATCH_RANGE = 36;
+export const CHEF_THROW_EVERY_FRAMES = 210;
+export const CHEF_WINDUP_FRAMES = 60;
+export const CHEF_THROW_SPEED = 6;
 // A hit now costs less of the run: longer i-frames after a hit, and a
 // grace period after every stage transition (set in main.js via invuln).
 export const HIT_IFRAMES = 180;
@@ -81,7 +84,12 @@ export const FLAWLESS_STAGE_BONUS = 100;
 export const ESCAPE_BONUS = 1000;
 export const NEAR_MISS_BONUS = 40;
 export const SPOT_RANGE = 380;
-export const CHASE_LOSE_RANGE = 520;
+// v4: a chase ends sooner — 400 px of daylight instead of 520. The old
+// number outlasted a full stamina bar (520 px at a 1.0 px/frame gap =
+// 520 frames of sprint vs 360 frames of stamina), so a chase that started
+// was a death sentence unless a haystack intervened. Now a clean sprint
+// breaks a chase with stamina to spare.
+export const CHASE_LOSE_RANGE = 400;
 export const CATCH_RANGE = 30;
 export const HIDE_HOLD_FRAMES = 6;
 
@@ -131,7 +139,7 @@ export const STAGES = [
     sub: 'Stage 2 of 4 — knives rain from the loft',
     length: 3800,
     farmerPatrol: 1.7,
-    farmerChase: 4.3,
+    farmerChase: 4.2,
     fallingKnives: true,
     knifeEveryFrames: 170,
     fallingPlates: false,
@@ -151,9 +159,9 @@ export const STAGES = [
     sub: 'Stage 3 of 4 — past the oven, out the back door',
     length: 4400,
     farmerPatrol: 2.0,
-    farmerChase: 4.5,
+    farmerChase: 4.2,
     fallingKnives: true,
-    knifeEveryFrames: 150,
+    knifeEveryFrames: 170,
     fallingPlates: false,
     plateEveryFrames: 9999,
     ovenCount: 2,
@@ -171,11 +179,11 @@ export const STAGES = [
     sub: 'Stage 4 of 4 — the table is set. YOU are the main course. RUN!',
     length: 4400,
     farmerPatrol: 2.2,
-    farmerChase: 4.7,
+    farmerChase: 4.3,
     fallingKnives: false,
     knifeEveryFrames: 9999,
     fallingPlates: true,
-    plateEveryFrames: 150,
+    plateEveryFrames: 170,
     ovenCount: 0,
     swingKnife: true,
     chef: true,

@@ -90,9 +90,13 @@ export class Chef {
         this.throwTimer = CHEF_THROW_EVERY_FRAMES;
         this.throws += 1;
         const dir = Math.sign(dx) || 1;
+        // v4: the cleaver is aimed at the turkey's height at the moment of
+        // the throw — a grounded turkey must jump or dash, and a jumping
+        // turkey sails clean over it. (Before, the blade flew at a fixed
+        // height above a grounded turkey's head and could only hit jumpers.)
         this.knives.push({
           x: this.x + dir * 30,
-          y: this.y - 52,
+          y: turkey.y,
           vx: dir * CHEF_THROW_SPEED,
           rot: 0,
           vr: 0.35,

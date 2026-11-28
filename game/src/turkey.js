@@ -138,18 +138,25 @@ export class Turkey {
 
     // Hiding: stand in a haystack and hold Down for a beat. The margin is
     // generous on purpose — a turkey at the haystack's edge is IN the hay.
+    // Ducking plants you: horizontal momentum is killed the moment you
+    // hold Down in the hay, so a sprint (or a dash) cannot carry you
+    // sliding out of the haystack before the 6-frame hold completes —
+    // two smart-probe runs died standing at the hay's edge, never hidden.
     const inHay = level.haystacks.some(
       (h) => this.x > h.x - 24 && this.x < h.x + h.w + 24 && this.onGround,
     );
     if (inHay && input.hideHeld()) {
+      this.vx = 0;
       this.hideTimer += 1;
       if (this.hideTimer >= HIDE_HOLD_FRAMES) this.hidden = true;
     } else if (!inHay || this.moving || !this.onGround) {
-      // Slipping out of the hay after a real hide: a beat of cover while
-      // you get moving again, so the farmer parked next to the haystack
-      // does not grab you the instant you emerge.
-      if (this.hidden && this.hiddenT >= 60 && this.invuln < 60) {
-        this.invuln = 60;
+      // Slipping out of the hay after a real hide: a long beat of cover
+      // while you get moving again, so the farmer parked next to the
+      // haystack does not grab you the instant you emerge. v4: 150
+      // frames (2.5 s) — at sprint speed that is ~850 px of daylight,
+      // enough to break any chase the hide did not already end.
+      if (this.hidden && this.hiddenT >= 60 && this.invuln < 150) {
+        this.invuln = 150;
       }
       this.hideTimer = 0;
       this.hidden = false;

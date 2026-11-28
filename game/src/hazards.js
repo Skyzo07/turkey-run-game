@@ -56,8 +56,13 @@ export class Hazards {
       if (o.hot && overlap && turkey.invuln <= 0) hit = true;
     }
 
-    // Falling carving knives: a warning flash, then the blade drops.
-    // v3: the telegraph lasts twice as long (40 frames) — you can see it.
+    // v4: the telegraph lasts 60 frames and the blade falls FAST once it
+    // drops — a steadily running turkey now passes under every knife
+    // during its warning window, even at full gravy-slide speed, and a
+    // walking turkey arrives at the far zone only after the blade has
+    // stuck (the old slow fall met a walking turkey exactly at the far
+    // spawn zone — two v4 probe deaths). A turkey that stops dead under
+    // a blade still gets cut: the rain punishes stopping, not running.
     // Spawn zones dodge the turkey's arrival window: knives fall either
     // close (the turkey passes under during the warning — safe) or far
     // (they stick in the floor before the turkey arrives — safe), never
@@ -69,8 +74,8 @@ export class Hazards {
         this.spawnTimer = stageCfg.knifeEveryFrames;
         const x = rng() < 0.5
           ? camX + 180 + rng() * 220
-          : camX + 780 + rng() * 60;
-        this.falling.push({ x, y: -40, vy: 0, warn: 40, stuck: 0 });
+          : camX + 830 + rng() * 60;
+        this.falling.push({ x, y: -40, vy: 0, warn: 60, stuck: 0 });
       }
     }
     for (const k of this.falling) {
@@ -105,8 +110,8 @@ export class Hazards {
         this.plateTimer = stageCfg.plateEveryFrames;
         const x = rng() < 0.5
           ? camX + 180 + rng() * 220
-          : camX + 780 + rng() * 60;
-        this.plates.push({ x, y: -30, vy: 0, rot: 0, vr: 0.12, warn: 40, stuck: 0 });
+          : camX + 830 + rng() * 60;
+        this.plates.push({ x, y: -30, vy: 0, rot: 0, vr: 0.12, warn: 60, stuck: 0 });
       }
     }
     for (const p of this.plates) {
