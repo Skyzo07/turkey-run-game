@@ -37,6 +37,19 @@ export const CHEF_PATROL_SPEED = 1.6;
 export const CHEF_CHASE_SPEED = 4.0;
 export const CHEF_SPOT_RANGE = 800;
 export const CHEF_CATCH_RANGE = 36;
+// v11: PREDICTIVE (LEAD) AIM — the Chef aims at where the turkey WILL
+// be: targetX = turkey.x + turkey.vx * (dist / bladeSpeed) * leadFactor,
+// clamped to the level bounds, and the turkey's predicted HEIGHT at
+// intercept (a jumping turkey has landed by then, so the blade flies at
+// ground level instead of at the height the turkey happened to be at
+// release, where it used to sail harmlessly over a landed turkey and
+// even count as a free dodge). 0.7 is the starting value (tune 0.5–1.0
+// if the first value is too weak or too deadly). Aim only: throw speed
+// 6 px/f, blade life 300 frames, wind-up 60, interval 120, chase 4.0
+// are all untouched — a chase blade still cannot catch a continuous
+// sprinter (closing 0.3 px/f), so the lead threatens turkeys that
+// jump at release or slow down mid-flight, not sprinters outright.
+export const CHEF_LEAD_FACTOR = 0.7;
 // v6 (step 2): the chase throw comes sooner — every 120 frames (was
 // 150), so the second cleaver is in the air 180 frames after the
 // greeting throw instead of 210. A dash-heavy turkey crosses the Chef's

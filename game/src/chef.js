@@ -2,7 +2,10 @@
 // One job: the finale's set-piece hunter. He is big, slow and loud — he
 // patrols the long table, chases at a walk the turkey can outrun, and every
 // few seconds he winds up (cleaver raised, "!" over his toque) and HURLS a
-// cleaver at the turkey's position. Jump or dash and the blade sails past
+// cleaver at where the turkey WILL be (v11 lead aim — the blade is aimed at
+// the turkey's predicted position and landing height, so jumping early no
+// longer dodges it; a sprinting turkey still outruns a chase blade, and a
+// grounded turkey must jump or dash as the blade arrives). Jump or dash and
 // underneath you; stand still and it is dinner time. A cleaver counts as
 // dodged when it genuinely threatens you (closes within ~200 px) and then
 // whiffs — jumped, dashed, hidden, invulnerable, or simply out of its path.
@@ -16,12 +19,14 @@ import {
   CHEF_CATCH_RANGE,
   CHEF_CHASE_SPEED,
   CHEF_DODGE_INTENT_RANGE,
+  CHEF_LEAD_FACTOR,
   CHEF_PATROL_SPEED,
   CHEF_SPOT_RANGE,
   CHEF_STUN_FRAMES,
   CHEF_THROW_EVERY_FRAMES,
   CHEF_THROW_SPEED,
   CHEF_WINDUP_FRAMES,
+  GRAVITY,
   GROUND_Y,
 } from './config.js';
 
@@ -244,13 +249,52 @@ export class Chef {
           this.throwTimer = CHEF_THROW_EVERY_FRAMES;
           this.throws += 1;
           const dir = Math.sign(dx) || 1;
-          // v4: the cleaver is aimed at the turkey's height at the moment of
-          // the throw — a grounded turkey must jump or dash, and a jumping
-          // turkey sails clean over it. (Before, the blade flew at a fixed
-          // height above a grounded turkey's head and could only hit jumpers.)
+          // v11: PREDICTIVE (LEAD) AIM — aim at where the turkey WILL
+          // be, not where it is. The lead point is turkey.x + turkey.vx
+          // * (dist / bladeSpeed) * CHEF_LEAD_FACTOR (0.7), clamped to
+          // the level bounds so the blade never targets off-stage; the
+          // blade's HEIGHT is the turkey's predicted height at
+          // intercept — a jump lasts ~43 frames and the flight is ~67+
+          // frames from 400 px out, so a jumping turkey has landed by
+          // then and the blade flies at ground level instead of at the
+          // height the turkey happened to be at release (where it used
+          // to sail harmlessly over a landed turkey and even count as
+          // a free dodge). A grounded turkey's predicted height is its
+          // current height, so a sprinting turkey gets the same blade
+          // height as before — the lead changes the AIM, not the
+          // blade's speed (6 px/f) or life (300 f): a chase blade
+          // still cannot catch a continuous sprinter (closing
+          // 0.3 px/f). The flight direction stays toward the turkey's
+          // CURRENT position (sign of dx): a dashing turkey can push
+          // the lead point past the Chef, and aiming at the lead point
+          // would throw the blade away from it. A missing vx/vy counts
+          // as 0, and a missing onGround counts as grounded.
+          const flightTime = dist / CHEF_THROW_SPEED;
+          const leadX = Math.max(
+            20,
+            Math.min(
+              level.length - 40,
+              turkey.x + (turkey.vx || 0) * flightTime * CHEF_LEAD_FACTOR,
+            ),
+          );
+          let leadY = turkey.y;
+          if (turkey.onGround === false) {
+            const groundY = GROUND_Y - (turkey.h || 52) / 2;
+            let simY = turkey.y;
+            let simVy = turkey.vy || 0;
+            for (let i = 0; i < flightTime; i++) {
+              simVy += GRAVITY;
+              simY += simVy;
+              if (simY >= groundY) {
+                simY = groundY;
+                break;
+              }
+            }
+            leadY = simY;
+          }
           this.knives.push({
             x: this.x + dir * 30,
-            y: turkey.y,
+            y: leadY,
             vx: dir * CHEF_THROW_SPEED,
             rot: 0,
             vr: 0.35,
@@ -265,11 +309,15 @@ export class Chef {
             // ~200 px of the turkey in ANY state (the survival rule);
             // `hit` marks a blade that struck the turkey, so the
             // leave-play path never pays a blade that hit.
+            // v11: `aimX` records the lead aim point (for tests and
+            // debugging); the blade itself still flies horizontally
+            // at 6 px/f from the Chef's hand.
             intent: false,
             passed: false,
             counted: false,
             threatened: false,
             hit: false,
+            aimX: leadX,
           });
           event = 'throw';
         }
