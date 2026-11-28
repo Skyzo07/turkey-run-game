@@ -22,18 +22,25 @@ export const DASH_IFRAMES = 24;
 export const GRAVY_SLIDE_FRAMES = 480;
 export const GRAVY_SPEED_MUL = 1.35;
 export const GRAVY_SCORE = 25;
-// v4: the Chef's cleavers are now AIMED — they fly at the turkey's height
-// when thrown, so a grounded turkey MUST jump or dash through the throw
-// (before, they sailed over a grounded turkey's head and only punished
-// jumpers). Longer wind-up, slower throws, fewer of them: a real fight
-// a careful player can win, not decoration and not a wall.
+// v5: the Chef is a real encounter now — he throws more often, and at
+// 4.0 he is FASTER than a walking turkey (3.8) but slower than a sprint
+// (5.7): you can no longer just walk away from him — sprint, dash, or
+// hide in the hay. Every cleaver you dodge pays +150. Longer wind-up
+// kept (60 frames), throws still slow (6 px/frame) and aimed — a careful
+// player wins the fight; a careless one meets the cleaver.
 export const CHEF_PATROL_SPEED = 1.6;
-export const CHEF_CHASE_SPEED = 3.0;
+export const CHEF_CHASE_SPEED = 4.0;
 export const CHEF_SPOT_RANGE = 520;
 export const CHEF_CATCH_RANGE = 36;
-export const CHEF_THROW_EVERY_FRAMES = 210;
+export const CHEF_THROW_EVERY_FRAMES = 150;
 export const CHEF_WINDUP_FRAMES = 60;
 export const CHEF_THROW_SPEED = 6;
+export const CHEF_DODGE_BONUS = 150;
+// v5: stage 4 is survivable on purpose — a longer grace at the dining-room
+// gate (5 s) and longer i-frames after a hit there (4 s vs 3 s elsewhere),
+// so one cleaver or plate does not end a good run.
+export const STAGE4_GRACE_FRAMES = 300;
+export const STAGE4_HIT_IFRAMES = 240;
 // A hit now costs less of the run: longer i-frames after a hit, and a
 // grace period after every stage transition (set in main.js via invuln).
 export const HIT_IFRAMES = 180;

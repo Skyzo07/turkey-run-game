@@ -2,6 +2,7 @@
 // One job: own the game state, run the frame, and wire every module together.
 import {
   CATCH_RANGE,
+  CHEF_DODGE_BONUS,
   COMBO_BONUS,
   COMBO_BONUS_EVERY,
   COMBO_WINDOW_FRAMES,
@@ -22,6 +23,8 @@ import {
   NOISE_JUMP,
   NOISE_SPRINT_PER_FRAME,
   NOISE_WALK_PER_FRAME,
+  STAGE4_GRACE_FRAMES,
+  STAGE4_HIT_IFRAMES,
   STAGES,
   STAGE_CLEAR_BONUS,
   VIEW_H,
@@ -132,6 +135,7 @@ function loadStage(index) {
   dog.chaseSpeed = DOG_CHASE_SPEED * diff.farmerMul * nightChaseMul;
   chef.active = !!cfg.chef;
   chef.reset(G.level.length * 0.62, diff.farmerMul * nightChaseMul);
+  G.chefDodgesSeen = 0;
   dash.reset();
   noise.reset();
   pickups.reset(G.level);
@@ -140,13 +144,21 @@ function loadStage(index) {
   // v3: the combo PERSISTS across a stage clear — a good run keeps paying.
   // Only a hit, a timeout or a fresh game resets it (see startGame/loseLife).
   // Stage-transition grace: 3 s of i-frames so the new stage never
-  // kills you the instant you arrive.
-  turkey.invuln = 180;
+  // kills you the instant you arrive. v5: the dining room gets 5 s —
+  // the Chef is already winding up when you walk in, and the breather
+  // corn at the gate is there to grab while the grace runs.
+  turkey.invuln = index === 3 ? STAGE4_GRACE_FRAMES : 180;
   G.stageCornStart = G.cornEaten;
   G.stageDistStart = G.distance;
   G.stageDeaths = 0;
   particles.spawnLeaves(0, -10, 12);
-  setBanner(cfg.name, cfg.sub, '#ffd97d');
+  if (index === 3) {
+    // The Chef gets his own introduction — you meet the boss before he
+    // starts throwing, not mid-throw.
+    setBanner('THE DINING ROOM', 'Stage 4 of 4 — THE CHEF! Dodge his cleavers, reach the window!', '#ffd97d');
+  } else {
+    setBanner(cfg.name, cfg.sub, '#ffd97d');
+  }
   sounds.startMusic(index);
 }
 
@@ -214,7 +226,9 @@ function loseLife(sourceX) {
   G.lives -= 1;
   G.combo = 0;
   G.stageDeaths = (G.stageDeaths || 0) + 1;
-  turkey.invuln = HIT_IFRAMES;
+  // v5: a hit in the dining room costs 4 s of i-frames instead of 3 —
+  // one cleaver or plate should not end a good run in the finale.
+  turkey.invuln = G.stageIndex === 3 ? STAGE4_HIT_IFRAMES : HIT_IFRAMES;
   turkey.vy = -9;
   turkey.vx = sourceX !== undefined ? Math.sign(turkey.x - sourceX) * 6 : -6;
   turkey.onGround = false;
@@ -417,6 +431,16 @@ function updatePlay() {
     }
   } else if (chefEvent === 'hit') {
     loseLife(turkey.x + 40);
+  }
+
+  // v5: every cleaver dodged pays +150 — surviving the Chef is a score
+  // event now, not just a near-death experience. The Chef counts dodges;
+  // the award fires here whenever his counter moves.
+  if (chef.dodges > (G.chefDodgesSeen || 0)) {
+    const n = chef.dodges - (G.chefDodgesSeen || 0);
+    G.chefDodgesSeen = chef.dodges;
+    G.score += Math.round(CHEF_DODGE_BONUS * n * G.scoreMult);
+    setBanner(`CHEF DODGED! +${CHEF_DODGE_BONUS * n}`, 'That cleaver missed — the Chef is furious!', '#7fd8ff');
   }
 
   // Hazards: oven + knives + plates.
@@ -762,6 +786,7 @@ window.GOBBLE = {
       chefState: chef.active ? chef.state : 'absent',
       chefX: Math.round(chef.x),
       chefThrows: chef.throws,
+      chefDodges: chef.dodges,
       sliding: turkey.sliding,
       slideT: turkey.slideT,
       gravyLeft: G.level.gravy ? G.level.gravy.filter((g) => !g.taken).length : 0,

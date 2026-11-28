@@ -1164,7 +1164,7 @@ export function drawTitleScreen(ctx, g) {
   if (g.best > 0) {
     text(ctx, `★ BEST ESCAPE: ${g.best} ★`, VIEW_W / 2, 234, 17, '#ffd97d');
   } else {
-    text(ctx, '★ NEW: THE CHEF BOSS · GRAVY SLIDE · 5 POWER-UPS ★', VIEW_W / 2, 234, 15, '#7fd8ff');
+    text(ctx, '★ NEW: THE CHEF FIGHTS BACK · DODGE A CLEAVER +150 ★', VIEW_W / 2, 234, 15, '#7fd8ff');
   }
 
   // Difficulty select: three buttons (click, or press 1 / 2 / 3).
@@ -1212,7 +1212,7 @@ export function drawTitleScreen(ctx, g) {
   text(ctx, 'X — DASH (burst + i-frames)     C — throw corn decoy', VIEW_W / 2, 410, 16, '#7fd8ff');
   text(ctx, 'GRAVY = slippery speed slide     GOLDEN CORN +50 (but LOUD!)', VIEW_W / 2, 432, 16, '#f2b134');
   text(ctx, 'Hold DOWN in a haystack to hide — the dog smells you up close', VIEW_W / 2, 454, 16, '#fff3d6');
-  text(ctx, 'Stage 4: BEWARE THE CHEF — dodge his cleavers, reach the window!', VIEW_W / 2, 476, 16, '#ff8a7a');
+  text(ctx, 'Stage 4: THE CHEF throws more — dodge for +150, hide in the hay!', VIEW_W / 2, 476, 16, '#ff8a7a');
   text(ctx, 'P — pause     M — mute     Escape all 4 stages to live!', VIEW_W / 2, 498, 15, 'rgba(255,243,214,0.8)');
 }
 

@@ -88,6 +88,21 @@ export function buildStage(index, seed) {
     level.haystacks.push({ x: hx, w: 96, h: 74 });
   }
 
+  // v5: cover INSIDE the dining room. Stage 4 had a single haystack, early
+  // in the stage — once the Chef was on you, there was nowhere to hide.
+  // One more haystack sits in the Chef's patrol (his own table), one more
+  // near the Freedom Window, so stage 4 has somewhere to wait out a chase.
+  // (Crates placed below skip any spot within 160 px of a haystack.)
+  if (index === 3) {
+    level.haystacks.push({ x: cfg.length * 0.55 + rng() * 80, w: 96, h: 74 });
+    level.haystacks.push({ x: cfg.length * 0.85 + rng() * 80, w: 96, h: 74 });
+    // Breather corn at the stage-4 gate: free kernels the moment you
+    // arrive from the kitchen, while the 5 s grace is still running.
+    for (let i = 0; i < 5; i++) {
+      level.corns.push({ x: 240 + i * 52, y: GROUND_Y - 66, taken: false, bob: rng() * Math.PI * 2 });
+    }
+  }
+
   // Crates to jump: low wooden boxes, never blocking a haystack or the gate.
   for (let i = 0; i < cfg.crates; i++) {
     const cx = 700 + i * ((cfg.length - 1400) / cfg.crates) + rng() * 160;

@@ -8,13 +8,13 @@ Thanksgiving is coming, and you are the turkey. Sprint across the farmyard, slip
 
 A complete 2D canvas game, played offline in a desktop browser from its own files: title screen with difficulty select, a run with a HUD (score, distance, lives, stage, stamina, combo, noise, dash, decoys, shield, gravy slide), and an end screen for CAUGHT or ESCAPED with a restart — plus Thanksgiving Eve nights that run it back harder for bigger scores. All art is drawn in code, all sound is WebAudio — no network requests, no assets to download.
 
-## v4 — the finale you can actually win (and prove it)
+## v5 — the escape is routine now, and the Chef fights back
 
-v4 closes the escape gap v3 left open: no autopilot run had ever reached the dining room, and the Chef had never been fought in live play. The exact killers are fixed, and the escape is now proven in a live play-through — a full course run that cleared all four stages, dodged a hurled cleaver from the Chef, and reached the YOU ESCAPED! screen with 5,644 points (best combo x21).
+v5 closes the gap v4 left open: the escape was proven once, not routine (1 escape in 5 smart-probe runs), and the Chef threw a single cleaver before the turkey sprinted past him. Now the escape repeats — **5 escapes in 5 smart-probe runs** (best 5,859 points, best combo x61, every run reaching the dining room with lives to spare) — and the dining room is a real boss fight: **THE CHEF** throws the moment he spots you (a greeting throw on sight, then a throw every ~150 frames while he chases), he chases faster than a walking turkey (4.0 vs walk 3.8 — sprint, dash, or hide, walking away no longer works), and every cleaver you dodge pays **+150 (CHEF DODGED!)**. The dining room gives you the tools to survive him: two more haystacks to hide in (one in his own patrol, one by the Freedom Window), a 5-second grace at the stage-4 gate with free breather corn, and 4 seconds of cover after a hit there instead of 3. He never throws at a turkey hidden in the hay.
 
 And the dining room finally has its boss: **THE CHEF** — tall toque, twirled moustache, hurled cleavers. He patrols the long table, chases at a walk you can outrun, and winds up with a shout before every throw. His cleavers are aimed at your height, so a grounded turkey must jump or dash through the throw — stand still and it is dinner time. The fifth power-up, the **GRAVY SLIDE**, is the answer to all of it: 8 seconds of slippery speed no hunter can match, and the farm dog gives up the chase entirely while you slide.
 
-What v4 changed under the hood: a chase ends after 400 px of daylight instead of 520 (the old number outlasted a full stamina bar, so a chase was a death sentence), the farmer is slower in the kitchen and dining room and takes longer to go from spotting you to chasing, coming out of a haystack grants 2.5 seconds of cover instead of 1, and falling knives and plates warn for a full second and fall fast enough that a steadily running turkey is never under one when it lands — the rain punishes stopping, not running.
+What v5 changed under the hood: the Chef throws on sight and every ~150 frames in chase (was 210), chases at 4.0 (was 3.0 — faster than walking, slower than sprinting), and a dodged cleaver pays +150; the dining room has three haystacks instead of one, 5 s of grace at its gate with free corn (was 3 s), and 4 s of i-frames after a hit there (was 3 s). Underneath, the probes were fixed too: the old "unstick" walked the turkey backwards into a chasing farmer (a life lost within a second of the maneuver, in run after run) — it now dashes forward instead, which is what a careful player does. Stages 1–3 tuning is unchanged from v4.
 
 ## Controls
 
@@ -27,6 +27,7 @@ What v4 changed under the hood: a chase ends after 400 px of daylight instead of
 - **Golden corn** — +50 points, but the gobble is LOUD (the farmer hears it)
 - **Feather shield** — absorbs one hit; one per stage, from stage 1
 - **Hold Down / S in a haystack** — hide until the farmer gives up searching
+- **Dodge a hurled cleaver** — every Chef cleaver you jump or dash past pays +150 (CHEF DODGED!)
 - **1 / 2 / 3** — difficulty on the title screen (Farmhand / Farmer / Thanksgiving Day)
 - **P / Esc** — pause (with the how-to on screen)
 - **M** — mute
@@ -38,7 +39,7 @@ What v4 changed under the hood: a chase ends after 400 px of daylight instead of
 - **Stage 1 — The Farmyard:** the farmer patrols and chases when he spots you. A farm dog patrols too — faster than the farmer, but it can't enter a haystack and it will always abandon a chase for a thrown corn decoy. Grab corn, chain combos, jump the crates (or scramble over them).
 - **Stage 2 — The Barn:** carving knives start raining from the loft and the farmer runs faster. Haystacks break his line of sight — and cover you from falling blades. A feather shield pickup absorbs one hit. Keep running: the rain falls where you were, not where you are going.
 - **Stage 3 — The Kitchen:** the oven floor burns on a HOT / COOL cycle — cross in the cool window — a carving knife swings slowly from the ceiling, knives fall with a long warning flash — reach the dining room and you are nearly free.
-- **Stage 4 — The Dining Room:** the table is set and YOU are the main course. Dinner plates rain from the chandelier, its blade swings low, the dog is back — and THE CHEF patrols the table hurling cleavers at you. Dodge, slide, dive out the open window and you are free.
+- **Stage 4 — The Dining Room:** the table is set and YOU are the main course. Dinner plates rain from the chandelier, its blade swings low, the dog is back — and THE CHEF fights back: he hurls a cleaver the moment he spots you and every ~150 frames after, chasing faster than you can walk. Dodge his cleavers for +150 each, hide in the haystacks (one sits in his own patrol), and dive out the open window and you are free.
 
 3 lives (4 on Farmhand, 2 on Thanksgiving Day). Lose one when the farmer, the dog or the Chef grabs you, a knife, plate or hurled cleaver hits you, or you touch a HOT oven. Corn scores points, combos pay bonuses and now survive stage clears, golden corn pays +50 but its gobble is loud enough to bring the farmer running — the noise meter shows how much he can hear. Every stage cleared pays +750 (plus +100 flawless) and earns a decoy, with a score breakdown on the banner. Escape all four stages for the +1000 freedom bonus — then press N for the next night, harder, with a score multiplier.
 
