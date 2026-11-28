@@ -13,6 +13,7 @@
 import {
   CHEF_CATCH_RANGE,
   CHEF_CHASE_SPEED,
+  CHEF_DODGE_INTENT_RANGE,
   CHEF_PATROL_SPEED,
   CHEF_SPOT_RANGE,
   CHEF_STUN_FRAMES,
@@ -101,24 +102,66 @@ export class Chef {
 
     // Thrown cleavers keep flying (and spinning) whatever he does next.
     for (const k of this.knives) {
-      const prevSide = Math.sign(k.x - turkey.x);
       k.x += k.vx;
       k.rot += k.vr;
       k.life -= 1;
       const overlap =
         Math.abs(turkey.x - k.x) < 28 &&
         Math.abs(turkey.y - k.y) < 40;
+      const side = Math.sign(k.x - turkey.x);
+      // v9: INTENT — a jump (onGround === false) or a dash
+      // (dashFrames > 0) while this cleaver is closing within ~200 px
+      // marks the blade as dodged-at. The mark is only ever set BEFORE
+      // the blade passes the turkey (never after it has passed): a jump
+      // once the blade is already past you is not a dodge of that
+      // blade. A missing onGround field counts as grounded — a
+      // malformed caller never grants intent.
+      if (
+        !k.intent &&
+        !k.passed &&
+        Math.abs(k.x - turkey.x) <= CHEF_DODGE_INTENT_RANGE &&
+        (turkey.onGround === false || (turkey.dashFrames || 0) > 0)
+      ) {
+        k.intent = true;
+      }
+      // v9: PASS — the blade has crossed the turkey's line. Tracked
+      // across frames (k.lastSide), not within one frame: a dashing
+      // turkey moves 11 px/frame against the blade's 6, so the
+      // crossing is often driven by the turkey's own step, and a blade
+      // overlapping an invulnerable turkey spends ~9 frames on top of
+      // it — the sign flips inside the overlap window, where the old
+      // same-frame check could never see it. That is exactly why v8
+      // never counted a dash-through.
+      if (
+        !k.passed &&
+        k.lastSide !== undefined &&
+        k.lastSide !== 0 &&
+        side !== 0 &&
+        side !== k.lastSide
+      ) {
+        k.passed = true;
+      }
+      if (side !== 0) k.lastSide = side;
       if (overlap && turkey.invuln <= 0) {
         k.life = 0;
         event = 'hit';
       } else if (
-        // v5: a cleaver that crosses the turkey's line without touching it
-        // is a DODGE — jumped over, dashed through, or outrun. Count it
-        // once per blade (the caller pays +150 for each). A blade sailing
-        // past an invulnerable turkey does not count: that is grace, not
-        // a dodge. A full jump clears ~126 px, so |dy| < 160 covers it.
-        !k.counted && !overlap && turkey.invuln <= 0 && prevSide !== 0 &&
-        Math.sign(k.x - turkey.x) !== prevSide &&
+        // v9: a cleaver that crosses the turkey's line without touching
+        // it is a DODGE — but only if the turkey showed INTENT (jumped
+        // or dashed while this blade was closing within ~200 px) and
+        // the blade has actually PASSED (k.passed). The old v5 rule
+        // also demanded the turkey be airborne AND not invulnerable at
+        // the crossing itself, which excluded most real dodges: a
+        // dash-through never counted (dash i-frames), a jump during the
+        // 240-frame post-hit i-frames never counted, and the probe's
+        // two-jump cluster on one blade paid at most once only by luck.
+        // The no-hit requirement stays — a mistimed jump that gets hit
+        // still pays nothing — and each blade still counts at most once
+        // (k.counted), so the two-jump cluster on one blade pays once.
+        // A blade that never comes within 200 px of a jumping/dashing
+        // turkey counts nothing. A full jump clears ~126 px, so
+        // |dy| < 160 covers the crossing geometry.
+        !k.counted && !overlap && k.intent && k.passed &&
         Math.abs(turkey.y - k.y) < 160
       ) {
         k.counted = true;
@@ -175,6 +218,15 @@ export class Chef {
             rot: 0,
             vr: 0.35,
             life: 300,
+            // v9: intent-dodge bookkeeping — `intent` is set when the
+            // turkey jumps/dashes while this blade closes within
+            // ~200 px (and before it passes); `passed` records the
+            // blade crossing the turkey's line (tracked across frames
+            // via `lastSide`, so a turkey-driven crossing counts too);
+            // `counted` pays the dodge once when it crosses clear.
+            intent: false,
+            passed: false,
+            counted: false,
           });
           event = 'throw';
         }

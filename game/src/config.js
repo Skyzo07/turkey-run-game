@@ -51,6 +51,15 @@ export const CHEF_THROW_EVERY_FRAMES = 120;
 export const CHEF_WINDUP_FRAMES = 60;
 export const CHEF_THROW_SPEED = 6;
 export const CHEF_DODGE_BONUS = 150;
+// v9: a dodge is counted by INTENT — a jump or a dash while a cleaver
+// is closing within this range marks the blade, and the dodge pays
+// when that blade then passes the turkey's line without hitting. 200 px
+// is ~33 frames of blade flight at 6 px/frame: the probe's reactions
+// land at 118–157 px, a human's deliberate jump/dash lands inside it
+// too, and a blade that never comes this close to a jumping/dashing
+// turkey counts nothing. Difficulty is untouched: no new hazards, no
+// stat changes — only what counts as a dodge.
+export const CHEF_DODGE_INTENT_RANGE = 200;
 // v8: the Chef can be OUTWITTED. Dodge 2 cleavers in a single stage-4
 // visit and he trips over his own feet: stunned ~100 frames (about
 // 1.7 s at 60 fps — he stops moving and throwing entirely, his toque
