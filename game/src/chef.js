@@ -3,13 +3,15 @@
 // patrols the long table, chases at a walk the turkey can outrun, and every
 // few seconds he winds up (cleaver raised, "!" over his toque) and HURLS a
 // cleaver at the turkey's position. Jump or dash and the blade sails past
-// underneath you; stand still and it is dinner time. He CAN be beaten —
-// once, per visit, by wit: dodge TWO of his cleavers in a single stage-4
-// visit and he trips over his own feet, stunned ~1.7 s with his toque in
-// the air and stars round his head (CHEF OUTWITTED! +500), throwing
-// nothing while he sits there dazed. He never throws at a turkey hidden
-// in a haystack (he can't see it), and a gravy slide outruns his throws
-// outright.
+// underneath you; stand still and it is dinner time. A cleaver counts as
+// dodged when it genuinely threatens you (closes within ~200 px) and then
+// whiffs — jumped, dashed, hidden, invulnerable, or simply out of its path.
+// He CAN be beaten — once, per visit, by wit: dodge TWO of his cleavers in
+// a single stage-4 visit and he trips over his own feet, stunned ~1.7 s
+// with his toque in the air and stars round his head (CHEF OUTWITTED! +500),
+// throwing nothing while he sits there dazed. He never throws at a turkey
+// hidden in a haystack (he can't see it), and a gravy slide outruns his
+// throws outright.
 import {
   CHEF_CATCH_RANGE,
   CHEF_CHASE_SPEED,
@@ -109,13 +111,31 @@ export class Chef {
         Math.abs(turkey.x - k.x) < 28 &&
         Math.abs(turkey.y - k.y) < 40;
       const side = Math.sign(k.x - turkey.x);
+      // v10: THREAT — a cleaver that comes within ~200 px of the
+      // turkey has genuinely threatened it, whatever the turkey does
+      // next: jump, dash, hide, stand in emerge-grace, or simply move
+      // out of its path. Latched the moment it happens (any turkey
+      // state — grounded, airborne, hidden, invulnerable) and never
+      // unlatched: the blade stays a threat until it settles. A blade
+      // that never gets this close — one the turkey outran before it
+      // closed, or one aimed at a jumped turkey that sails over a
+      // grounded one that landed before it closed — counts nothing.
+      if (
+        !k.threatened &&
+        Math.abs(k.x - turkey.x) <= CHEF_DODGE_INTENT_RANGE
+      ) {
+        k.threatened = true;
+      }
       // v9: INTENT — a jump (onGround === false) or a dash
       // (dashFrames > 0) while this cleaver is closing within ~200 px
       // marks the blade as dodged-at. The mark is only ever set BEFORE
       // the blade passes the turkey (never after it has passed): a jump
       // once the blade is already past you is not a dodge of that
       // blade. A missing onGround field counts as grounded — a
-      // malformed caller never grants intent.
+      // malformed caller never grants intent. (v10: intent is now a
+      // subset of the survival rule — a jump/dash within 200 px sets
+      // intent AND threat — so the marking stays as the record of the
+      // deliberate dodge, but the pay below no longer requires it.)
       if (
         !k.intent &&
         !k.passed &&
@@ -144,24 +164,41 @@ export class Chef {
       if (side !== 0) k.lastSide = side;
       if (overlap && turkey.invuln <= 0) {
         k.life = 0;
+        k.hit = true;
         event = 'hit';
       } else if (
-        // v9: a cleaver that crosses the turkey's line without touching
-        // it is a DODGE — but only if the turkey showed INTENT (jumped
-        // or dashed while this blade was closing within ~200 px) and
-        // the blade has actually PASSED (k.passed). The old v5 rule
-        // also demanded the turkey be airborne AND not invulnerable at
-        // the crossing itself, which excluded most real dodges: a
-        // dash-through never counted (dash i-frames), a jump during the
-        // 240-frame post-hit i-frames never counted, and the probe's
-        // two-jump cluster on one blade paid at most once only by luck.
-        // The no-hit requirement stays — a mistimed jump that gets hit
-        // still pays nothing — and each blade still counts at most once
-        // (k.counted), so the two-jump cluster on one blade pays once.
-        // A blade that never comes within 200 px of a jumping/dashing
-        // turkey counts nothing. A full jump clears ~126 px, so
-        // |dy| < 160 covers the crossing geometry.
-        !k.counted && !overlap && k.intent && k.passed &&
+        // v10: SURVIVAL — a cleaver that THREATENED the turkey (came
+        // within ~200 px) and then passed its line without hitting is
+        // a DODGE, whatever the turkey did to survive it: jumped,
+        // dashed, hid, stood in emerge-grace, or simply moved out of
+        // its path. The v9 intent rule is a subset of this (a jump or
+        // dash within 200 px sets intent AND threat), so the pay no
+        // longer requires intent — the v9 cases all still count, and
+        // the intent-free passes now count too. Kept: the no-hit
+        // requirement (a mistimed move still pays nothing), once per
+        // blade (k.counted), and the |dy| < 160 crossing geometry (a
+        // full jump clears ~126 px). A blade that never came within
+        // 200 px counts nothing here — it never threatened.
+        !k.counted && !overlap && k.threatened && k.passed &&
+        Math.abs(turkey.y - k.y) < 160
+      ) {
+        k.counted = true;
+        this.dodges += 1;
+      }
+    }
+    // v10: a threatened blade that LEAVES PLAY without hitting is also
+    // a dodge — the turkey outran it (a dash or sprint faster than the
+    // blade's 6 px/f) or it expired while the turkey stood clear of
+    // its line. A blade that never threatened counts nothing when it
+    // leaves (it flew far away from a turkey that outran it before it
+    // closed), and a blade that hit never counts (k.hit). The |dy|
+    // guard is the same crossing geometry as the pass path. The
+    // removal test mirrors the filter below exactly (life <= 0 or out
+    // of the level), so a blade can only ever settle once.
+    for (const k of this.knives) {
+      if (
+        (k.life <= 0 || k.x <= 0 || k.x >= level.length) &&
+        k.threatened && !k.counted && !k.hit &&
         Math.abs(turkey.y - k.y) < 160
       ) {
         k.counted = true;
@@ -224,9 +261,15 @@ export class Chef {
             // blade crossing the turkey's line (tracked across frames
             // via `lastSide`, so a turkey-driven crossing counts too);
             // `counted` pays the dodge once when it crosses clear.
+            // v10: `threatened` latches when the blade comes within
+            // ~200 px of the turkey in ANY state (the survival rule);
+            // `hit` marks a blade that struck the turkey, so the
+            // leave-play path never pays a blade that hit.
             intent: false,
             passed: false,
             counted: false,
+            threatened: false,
+            hit: false,
           });
           event = 'throw';
         }

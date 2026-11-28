@@ -59,6 +59,11 @@ export const CHEF_DODGE_BONUS = 150;
 // too, and a blade that never comes this close to a jumping/dashing
 // turkey counts nothing. Difficulty is untouched: no new hazards, no
 // stat changes — only what counts as a dodge.
+// v10: the same 200 px is now the THREAT range for the survival rule —
+// a cleaver that comes within it in ANY turkey state (jumping,
+// dashing, hiding, invulnerable, grounded) and then passes or leaves
+// play without hitting is a dodge. Intent is a subset of threat, so
+// every v9 dodge still counts; the intent-free passes count too.
 export const CHEF_DODGE_INTENT_RANGE = 200;
 // v8: the Chef can be OUTWITTED. Dodge 2 cleavers in a single stage-4
 // visit and he trips over his own feet: stunned ~100 frames (about
